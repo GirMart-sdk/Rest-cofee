@@ -29,7 +29,7 @@
  *   post:
  *     tags: [Orders]
  *     summary: Create an order
- *     description: Create a new order. Anonymous (table) or authenticated.
+ *     description: Creates a pending order. Send a UUID Idempotency-Key header to retry safely. The response includes an orderToken for guest payment access. Only administrators can set confirmPayment; cashReceived must cover cash payments.
  *     requestBody:
  *       required: true
  *       content:
@@ -65,7 +65,7 @@
  *                 type: string
  *                 enum: [wompi, cash, nequi, daviplata]
  *
- * /api/orders/{id}:
+ * /api/orders/{id}/status:
  *   patch:
  *     tags: [Orders]
  *     summary: Update order status

@@ -1,7 +1,10 @@
+import { trustedOrigin } from './middleware/origin.js'
+import prisma from './db.js'
+import { numericJson } from './middleware/json.js'
+import { eventBus } from './utils/events.js'
 import 'express-async-errors'
 import express from 'express'
 import http from 'http'
-import crypto from 'crypto'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import cors from 'cors'
@@ -35,11 +38,11 @@ async function main() {
   const app = express()
 
   // Solo confiamos en proxies (p.ej. Caddy) en producción; en dev X-Forwarded-For no altera req.ip.
-  app.set('trust proxy', config.nodeEnv === 'production' ? 1 : false)
+  app.set('trust proxy', config.appMode === 'public' ? 1 : false)
 
   const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: config.nodeEnv === 'production' ? 300 : 2000,
+    max: config.appMode === 'local' ? 10000 : config.nodeEnv === 'production' ? 300 : 2000,
     standardHeaders: true,
     legacyHeaders: false,
     skip: (req) => {
@@ -49,62 +52,103 @@ async function main() {
     },
   })
 
-  if (config.nodeEnv === 'production') {
-    app.use(express.static(path.join(__dirname, '../../client/dist')))
-  } else {
+  if (config.nodeEnv !== 'production') {
     app.use(cors({ origin: config.corsOrigin, credentials: true }))
   }
 
-  app.use(express.json({ limit: '32kb' }))
+  app.disable('x-powered-by')
+  app.use(numericJson)
   app.use(requestId)
   app.use(requestLogger)
-  app.use(sanitize)
 
   const isDev = config.nodeEnv !== 'production'
-  const nonce = crypto.randomBytes(16).toString('base64')
-  app.use((req, _res, next) => {
-    ;(req as express.Request & { nonce?: string }).nonce = nonce
-    next()
-  })
   app.use(
     helmet({
-      contentSecurityPolicy: {
-        directives: {
-          defaultSrc: ["'self'"],
-          scriptSrc: isDev ? ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"] : ["'self'"],
-          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-          imgSrc: ["'self'", 'data:', 'https:'],
-          fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-          connectSrc: isDev ? ["'self'", 'ws://localhost:3001'] : ["'self'"],
-          frameSrc: ["'none'"],
-          objectSrc: ["'none'"],
-          baseUri: ["'self'"],
-          formAction: ["'self'"],
-          ...(isDev ? {} : { upgradeInsecureRequests: [] }),
-        },
-      },
+      contentSecurityPolicy: isDev
+        ? false
+        : {
+            directives: {
+              defaultSrc: ["'self'"],
+              scriptSrc: ["'self'"],
+              styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+              imgSrc: ["'self'", 'data:', 'https:'],
+              fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+              connectSrc: isDev ? ["'self'", 'ws://localhost:3001'] : ["'self'"],
+              frameSrc: ["'none'"],
+              objectSrc: ["'none'"],
+              baseUri: ["'self'"],
+              formAction: ["'self'"],
+              upgradeInsecureRequests: config.secureCookies ? [] : null,
+            },
+          },
       crossOriginEmbedderPolicy: false,
       crossOriginResourcePolicy: { policy: 'same-site' },
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
-      hsts: { maxAge: 31536000, includeSubDomains: true },
+      hsts: config.secureCookies ? { maxAge: 31536000, includeSubDomains: true } : false,
       noSniff: true,
       xssFilter: true,
       frameguard: { action: 'deny' },
     }),
   )
 
+  app.use(trustedOrigin)
   app.use(limiter)
+  app.use(express.json({ limit: '32kb' }))
+  app.use(sanitize)
+  if (config.nodeEnv === 'production')
+    app.use(
+      express.static(path.join(__dirname, '../../client/dist'), {
+        index: false,
+        setHeaders: (res, file) => {
+          res.setHeader(
+            'Cache-Control',
+            file.includes(`${path.sep}assets${path.sep}`)
+              ? 'public, max-age=31536000, immutable'
+              : 'no-cache',
+          )
+        },
+      }),
+    )
 
-  app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', timestamp: new Date().toISOString() })
+  app.get('/api/live', (_req, res) => res.json({ status: 'ok' }))
+  app.get('/api/health', async (_req, res) => {
+    try {
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRawUnsafe("SET LOCAL statement_timeout = '3000'")
+          await tx.$queryRaw`SELECT 1`
+        },
+        { maxWait: 3000, timeout: 4000 },
+      )
+      res.setHeader('Cache-Control', 'no-store')
+      res.json({
+        status: 'ok',
+        database: 'ok',
+        ...(process.env.TEST_INSTANCE === 'e2e' ? { testInstance: true } : {}),
+        timestamp: new Date().toISOString(),
+      })
+    } catch {
+      res.status(503).json({ status: 'unavailable', database: 'unavailable' })
+    }
   })
 
   app.get('/api/config/restaurant', (_req, res) => {
-    res.json({ success: true, data: { name: config.restaurant.name, nit: config.restaurant.nit } })
+    res.json({
+      success: true,
+      data: {
+        ...config.restaurant,
+        whatsappPhone: config.whatsapp.phone,
+        onlinePayments: config.wompi.enabled,
+        whatsappAutomatic: Boolean(
+          config.whatsapp.apiToken && config.whatsapp.phoneNumberId && config.whatsapp.apiVersion,
+        ),
+      },
+    })
   })
 
   app.use(
     '/api/docs',
+    ...(config.nodeEnv === 'production' ? [authenticate, requireAdmin] : []),
     swaggerUi.serve,
     swaggerUi.setup(swaggerSpec, {
       customSiteTitle: 'Hostal Cofee API Docs',
@@ -112,10 +156,14 @@ async function main() {
     }),
   )
 
-  app.get('/api/docs.json', (_req, res) => {
-    res.setHeader('Content-Type', 'application/json')
-    res.send(swaggerSpec)
-  })
+  app.get(
+    '/api/docs.json',
+    ...(config.nodeEnv === 'production' ? [authenticate, requireAdmin] : []),
+    (_req, res) => {
+      res.setHeader('Content-Type', 'application/json')
+      res.send(swaggerSpec)
+    },
+  )
 
   app.get('/api/metrics', authenticate, requireAdmin, (req: AuthRequest, res) => {
     res.json({ success: true, data: metrics.snapshot() })
@@ -164,6 +212,7 @@ async function main() {
 
   if (config.nodeEnv === 'production') {
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache')
       res.sendFile(path.join(__dirname, '../../client/dist/index.html'))
     })
   }
@@ -185,9 +234,29 @@ async function main() {
   }
 
   void runTokenCleanup()
-  setInterval(() => void runTokenCleanup(), TOKEN_CLEANUP_INTERVAL_MS)
+  const cleanupTimer = setInterval(() => void runTokenCleanup(), TOKEN_CLEANUP_INTERVAL_MS)
+  cleanupTimer.unref()
 
-  httpServer.listen(config.port, () => {
+  httpServer.requestTimeout = 30000
+  httpServer.headersTimeout = 15000
+  httpServer.keepAliveTimeout = 5000
+  let stopping = false
+  const shutdown = () => {
+    if (stopping) return
+    stopping = true
+    clearInterval(cleanupTimer)
+    eventBus.close()
+    const deadline = setTimeout(() => process.exit(1), 10000)
+    deadline.unref()
+    httpServer.close(() => {
+      void prisma.$disconnect().then(() => process.exit(0))
+    })
+    httpServer.closeIdleConnections()
+  }
+  process.on('SIGTERM', shutdown)
+  process.on('SIGINT', shutdown)
+
+  httpServer.listen(config.port, config.host, () => {
     logger.info('server started', {
       port: config.port,
       nodeEnv: config.nodeEnv,
@@ -197,4 +266,9 @@ async function main() {
   })
 }
 
-main().catch(console.error)
+main().catch((error: unknown) => {
+  logger.error('server startup failed', {
+    message: error instanceof Error ? error.message : 'Unknown error',
+  })
+  process.exit(1)
+})

@@ -11,7 +11,11 @@
 # ============================================================
 
 param(
-    [int]$RetentionCount = 14
+    [ValidateRange(1, 3650)]
+    [int]$RetentionCount = 14,
+    [string]$EnvFile = "",
+    [string]$BackupDirectory = "",
+    [string]$MirrorDirectory = ""
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,6 +26,8 @@ $DeployDir = $PSScriptRoot
 $ProjectRoot = Split-Path $DeployDir -Parent
 $ServerEnv = Join-Path $ProjectRoot "hostal-cofre/server/.env"
 $BackupsDir = Join-Path $ProjectRoot "backups"
+if ($EnvFile) { $ServerEnv = $EnvFile }
+if ($BackupDirectory) { $BackupsDir = [IO.Path]::GetFullPath($BackupDirectory) }
 $LogsDir = Join-Path $ProjectRoot "logs"
 $LogFile = Join-Path $LogsDir "backup.log"
 
@@ -64,7 +70,7 @@ function Parse-DatabaseUrl {
         throw "DATABASE_URL no valida (debe comenzar con postgresql:// o postgres://)."
     }
 
-    $at = $rest.IndexOf('@')
+    $at = $rest.LastIndexOf('@')
     if ($at -ge 0) {
         $userinfo = $rest.Substring(0, $at)
         $hostportdb = $rest.Substring($at + 1)
@@ -119,6 +125,7 @@ function Parse-DatabaseUrl {
 }
 
 # --- Precondiciones ---
+if (-not (Get-Command pg_restore -ErrorAction SilentlyContinue)) { throw 'Falta pg_restore para validar el respaldo.' }
 if (-not (Get-Command pg_dump -ErrorAction SilentlyContinue)) {
     Write-Host "ERROR: 'pg_dump' no esta en el PATH. Verifica que la carpeta" -ForegroundColor Red
     Write-Host "  'C:\Program Files\PostgreSQL\XX\bin' este en el PATH del sistema." -ForegroundColor Yellow
@@ -143,10 +150,11 @@ try {
     $outFile = Join-Path $BackupsDir ("hostal_cofee_{0}.dump" -f $timestamp)
 
     Write-Host "Creando backup en: $outFile"
+    $previousPgPassword = $env:PGPASSWORD
     $env:PGPASSWORD = $db.Password
     & pg_dump -w -h $db.Host -p $db.Port -U $db.User -d $db.Db -Fc -f $outFile
     $dumpCode = $LASTEXITCODE
-    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+    if ($null -eq $previousPgPassword) { Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue } else { $env:PGPASSWORD = $previousPgPassword }
 
     if ($dumpCode -ne 0) {
         if (Test-Path $outFile) { Remove-Item -Path $outFile -Force }
@@ -155,6 +163,18 @@ try {
         exit 1
     }
 
+    & pg_restore --list $outFile | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'El archivo creado no es un respaldo PostgreSQL valido.' }
+    (Get-FileHash -LiteralPath $outFile -Algorithm SHA256).Hash | Set-Content -LiteralPath ($outFile + '.sha256')
+    if (-not $MirrorDirectory) { $MirrorDirectory = Read-EnvValue -Path $ServerEnv -Name 'BACKUP_MIRROR_DIR' }
+    if ($MirrorDirectory) {
+        if (-not (Test-Path -LiteralPath $MirrorDirectory)) { New-Item -ItemType Directory -Path $MirrorDirectory | Out-Null }
+        Copy-Item -LiteralPath $outFile -Destination $MirrorDirectory
+        Copy-Item -LiteralPath ($outFile + '.sha256') -Destination $MirrorDirectory
+        $mirrorFile = Join-Path $MirrorDirectory (Split-Path $outFile -Leaf)
+        if ((Get-FileHash -LiteralPath $mirrorFile -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $outFile -Algorithm SHA256).Hash) { throw 'La copia secundaria del respaldo no coincide.' }
+        Write-BackupLog 'OK: copia secundaria validada.'
+    }
     $sizeMb = [math]::Round((Get-Item $outFile).Length / 1MB, 2)
     Write-Host "Backup completado ($sizeMb MB)."
     Write-BackupLog "OK: $outFile ($sizeMb MB)"
@@ -164,7 +184,11 @@ try {
     if ($files.Count -gt $RetentionCount) {
         $toDelete = $files | Select-Object -Skip $RetentionCount
         foreach ($f in $toDelete) {
-            Remove-Item -Path $f.FullName -Force
+            $resolvedBackup = [IO.Path]::GetFullPath($f.FullName)
+            $allowedBackupRoot = [IO.Path]::GetFullPath($BackupsDir).TrimEnd('\') + '\'
+            if (-not $resolvedBackup.StartsWith($allowedBackupRoot, [StringComparison]::OrdinalIgnoreCase)) { throw 'Ruta de respaldo fuera del directorio permitido.' }
+            Remove-Item -LiteralPath $resolvedBackup -Force
+            if (Test-Path -LiteralPath ($resolvedBackup + '.sha256')) { Remove-Item -LiteralPath ($resolvedBackup + '.sha256') -Force }
             Write-BackupLog "Limpieza: eliminado backup antiguo $($f.Name)"
             Write-Host "Eliminado backup antiguo: $($f.Name)" -ForegroundColor Yellow
         }
@@ -172,7 +196,7 @@ try {
     Write-Host "Retencion: se conservan los ultimos $RetentionCount backups."
     exit 0
 } catch {
-    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+    if ($null -eq $previousPgPassword) { Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue } else { $env:PGPASSWORD = $previousPgPassword }
     Write-BackupLog "ERROR: $($_.Exception.Message)"
     Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
     exit 1

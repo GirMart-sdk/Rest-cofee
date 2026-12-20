@@ -210,4 +210,26 @@ describe('AdminTables', () => {
       expect(toastMock.toast.error).toHaveBeenCalledWith('No se puede eliminar esta mesa'),
     )
   })
+  it('opens the inline editor and cancels without saving', async () => {
+    renderPage()
+    await screen.findByText('Mesa #1')
+    const card = screen.getByText('Mesa #1').closest('.bg-white.rounded-2xl')!
+    fireEvent.click(within(card as HTMLElement).getAllByRole('button')[0])
+    const modal = screen.getByText('Editar Mesa').closest('.modal-content')!
+    fireEvent.click(within(modal as HTMLElement).getAllByRole('button')[0])
+    expect(screen.queryByText('Editar Mesa')).not.toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Agregar Mesa' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(apiMock.api.put).not.toHaveBeenCalled()
+  })
+  it('closes table details using both available controls', async () => {
+    renderPage()
+    await screen.findByText('Mesa #1')
+    fireEvent.click(screen.getByText('Mesa #1'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    fireEvent.click(screen.getByText('Mesa #1'))
+    const modal = document.querySelector('.modal-content')!
+    fireEvent.click(within(modal as HTMLElement).getAllByRole('button')[0])
+    expect(document.querySelector('.modal-content')).toBeNull()
+  })
 })

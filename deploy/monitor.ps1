@@ -1,74 +1,49 @@
-# ============================================================
-# HOSTAL COFEE - Monitor de salud y reinicio automatico
-#
-# Bucle infinito: consulta /api/health cada 30 segundos. Si falla
-# MaxFailures veces seguidas, reinicia el servicio "HostalCofee"
-# y registra todo en D:\Rest-COFEE\logs\monitor.log.
-#
-# Uso:
-#   - Manual:       powershell -ExecutionPolicy Bypass -File deploy\monitor.ps1
-#   - Programador de tareas: ejecutar como SYSTEM/Administrador para
-#     poder reiniciar el servicio (Restart-Service necesita privilegios).
-#     Ejemplo de argumento del programa:
-#       powershell.exe -ExecutionPolicy Bypass -WindowStyle Hidden -File "D:\Rest-COFEE\deploy\monitor.ps1"
-# ============================================================
-
 param(
-    [string]$HealthUrl = "http://localhost:3001/api/health",
-    [string]$ServiceName = "HostalCofee",
-    [int]$IntervalSeconds = 30,
-    [int]$MaxFailures = 3
+    [string]$HealthUrl = '',
+    [string]$ServiceName = 'HostalCofee',
+    [ValidateRange(5, 3600)][int]$IntervalSeconds = 30,
+    [ValidateRange(1, 20)][int]$MaxFailures = 3
 )
-
-$ProgressPreference = 'SilentlyContinue'
-
-$DeployDir = $PSScriptRoot
-$ProjectRoot = Split-Path $DeployDir -Parent
-$LogsDir = Join-Path $ProjectRoot "logs"
-$LogFile = Join-Path $LogsDir "monitor.log"
-
-if (-not (Test-Path $LogsDir)) { New-Item -ItemType Directory -Path $LogsDir | Out-Null }
-
-function Write-MonitorLog {
-    param([string]$Message)
-    $line = "[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $Message
-    Add-Content -Path $LogFile -Value $line
+$ErrorActionPreference = 'Stop'
+$ProjectRoot = Split-Path $PSScriptRoot -Parent
+$LogFile = Join-Path $ProjectRoot 'logs/monitor.log'
+New-Item -ItemType Directory -Path (Split-Path $LogFile -Parent) -Force | Out-Null
+$Port = '3001'
+$EnvFile = Join-Path $ProjectRoot 'hostal-cofre/server/.env'
+if (Test-Path -LiteralPath $EnvFile) {
+    foreach ($Line in Get-Content -LiteralPath $EnvFile) {
+        if ($Line -match '^\s*PORT\s*=\s*["'']?(\d+)') { $Port = $Matches[1] }
+    }
 }
-
-Write-MonitorLog "Monitor iniciado (health=$HealthUrl, servicio=$ServiceName, intervalo=${IntervalSeconds}s, fallos_max=${MaxFailures})"
-
-$failCount = 0
-
+if (-not $HealthUrl) { $HealthUrl = "http://127.0.0.1:$Port/api/health" }
+$LiveUrl = $HealthUrl -replace '/api/health$', '/api/live'
+function Write-MonitorLog([string]$Message) {
+    if ((Test-Path -LiteralPath $LogFile) -and (Get-Item -LiteralPath $LogFile).Length -gt 10MB) {
+        Move-Item -LiteralPath $LogFile -Destination ($LogFile + '.previous') -Force
+    }
+    Add-Content -LiteralPath $LogFile -Value ("[{0}] {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Message)
+}
+Write-MonitorLog 'Monitor iniciado.'
+$Failures = 0
+$DatabaseFailed = $false
 while ($true) {
-    $ok = $false
-    try {
-        $resp = Invoke-RestMethod -Uri $HealthUrl -TimeoutSec 10
-        if ($resp.status -eq 'ok') {
-            $ok = $true
-        }
-    } catch {
-        # Sin respuesta; se cuenta como fallo.
-    }
-
-    if ($ok) {
-        if ($failCount -gt 0) {
-            Write-MonitorLog "Recuperado: salud OK tras $failCount fallo(s)."
-        }
-        $failCount = 0
+    $Alive = $false
+    try { $Alive = (Invoke-RestMethod -Uri $LiveUrl -TimeoutSec 5).status -eq 'ok' } catch {}
+    if ($Alive) {
+        $Failures = 0
+        $Ready = $false
+        try { $Ready = (Invoke-RestMethod -Uri $HealthUrl -TimeoutSec 6).status -eq 'ok' } catch {}
+        if (-not $Ready -and -not $DatabaseFailed) { Write-MonitorLog 'ALERTA: PostgreSQL no disponible. No se reinicia Node por un fallo de base de datos.' }
+        if ($Ready -and $DatabaseFailed) { Write-MonitorLog 'PostgreSQL recuperado.' }
+        $DatabaseFailed = -not $Ready
     } else {
-        $failCount++
-        Write-MonitorLog "Fallo $failCount/${MaxFailures}: sin respuesta en $HealthUrl"
-        if ($failCount -ge $MaxFailures) {
-            Write-MonitorLog "Reiniciando servicio '$ServiceName'..."
-            try {
-                Restart-Service -Name $ServiceName -Force
-                Write-MonitorLog "Servicio '$ServiceName' reiniciado."
-            } catch {
-                Write-MonitorLog "ERROR: no se pudo reiniciar '$ServiceName': $($_.Exception.Message)"
-            }
-            $failCount = 0
+        $Failures++
+        Write-MonitorLog "Sin respuesta de la aplicacion: $Failures/$MaxFailures"
+        if ($Failures -ge $MaxFailures) {
+            try { Restart-Service -Name $ServiceName -Force; Write-MonitorLog 'Servicio reiniciado.' }
+            catch { Write-MonitorLog 'ERROR: no se pudo reiniciar el servicio.' }
+            $Failures = 0
         }
     }
-
     Start-Sleep -Seconds $IntervalSeconds
 }

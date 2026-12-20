@@ -8,6 +8,7 @@ const __dirname = path.dirname(__filename)
 
 export default defineConfig({
   plugins: [react()],
+  server: { fs: { allow: [path.resolve(__dirname, '../..')] } },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -15,17 +16,19 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    maxWorkers: 2,
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     testTimeout: 15000,
     coverage: {
       provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
       reporter: ['text', 'json', 'html'],
       exclude: [
         'node_modules/',
         'dist/',
-        'src/test/',
+        'src/test/**',
         'src/main.tsx',
         'src/vite-env.d.ts',
         'vitest.config.ts',

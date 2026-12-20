@@ -186,7 +186,7 @@ describe('GET /api/reservations', () => {
     const res = await request(app).get('/api/reservations').set('Authorization', `Bearer ${token}`)
     expect(res.status).toBe(200)
     expect(Array.isArray(res.body.data)).toBe(true)
-    expect(res.body.pagination).toMatchObject({ page: 1, limit: 100, totalPages: 1 })
+    expect(res.body.pagination).toMatchObject({ page: 1, limit: 50, totalPages: 1 })
   })
 
   it('should reject without auth', async () => {

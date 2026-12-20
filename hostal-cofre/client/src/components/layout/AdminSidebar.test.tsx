@@ -36,6 +36,15 @@ function renderSidebar(props: { isOpen?: boolean; onClose?: () => void } = {}) {
 describe('AdminSidebar', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    authMock.useAuth.user.name = 'Ana'
+  })
+
+  it('shows a readable fallback for an account with no display name', () => {
+    authMock.useAuth.user.name = ''
+    renderSidebar()
+    expect(screen.getByText('Admin')).toBeInTheDocument()
+    expect(screen.getByText('A')).toBeInTheDocument()
+    expect(screen.getByText('ana@x.com')).toBeInTheDocument()
   })
 
   it('renders all navigation links and the user info', () => {

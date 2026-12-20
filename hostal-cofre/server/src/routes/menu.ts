@@ -27,7 +27,12 @@ const menuItemSchema = z.object({
   body: z.object({
     name: z.string().min(1, 'Name is required').max(200),
     description: z.string().max(1000).optional(),
-    price: z.number().positive('Price must be a positive number'),
+    price: z
+      .number()
+      .finite()
+      .max(999999999999)
+      .multipleOf(0.01)
+      .positive('Price must be a positive number'),
     category: z.enum(['ensalada', 'pasta', 'pizza', 'postre', 'bebida']),
     image: imageSchema,
   }),
@@ -59,7 +64,7 @@ const updateMenuItemSchema = z.object({
   body: z.object({
     name: z.string().min(1).max(200).optional(),
     description: z.string().max(1000).optional(),
-    price: z.number().positive().optional(),
+    price: z.number().finite().max(999999999999).multipleOf(0.01).positive().optional(),
     category: z.enum(['ensalada', 'pasta', 'pizza', 'postre', 'bebida']).optional(),
     image: imageSchema,
     available: z.boolean().optional(),

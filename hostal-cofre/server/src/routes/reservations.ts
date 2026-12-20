@@ -1,3 +1,5 @@
+import { dateSchema } from '../utils/business-time.js'
+import { paginationSchema } from '../utils/pagination.js'
 import { Router, Response } from 'express'
 import { authenticate, requireAdmin, AuthRequest, optionalAuth } from '../middleware/auth.js'
 import { validate } from '../middleware/validation.js'
@@ -41,10 +43,10 @@ function notifyReservation(reservation: Parameters<typeof buildReservationSummar
 }
 
 router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
-  const { page, limit } = req.query
+  const { page, limit } = paginationSchema.parse(req.query)
   const result = await ReservationService.getAll(req.user!.id, req.user!.role, {
-    page: page ? parseInt(page as string, 10) : undefined,
-    limit: limit ? parseInt(limit as string, 10) : undefined,
+    page,
+    limit,
   })
   res.json({
     success: true,
@@ -68,8 +70,8 @@ const reservationSchema = z.object({
     name: z.string().trim().min(1, 'Name is required').max(100),
     phone: z.string().trim().min(1, 'Phone is required').max(20),
     email: z.string().trim().email().max(255).optional(),
-    date: z.string().refine((val) => !isNaN(Date.parse(val)), { message: 'Invalid date format' }),
-    time: z.string().regex(/^\d{2}:\d{2}$/, 'Time must be in HH:MM format'),
+    date: dateSchema,
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Time must be in HH:MM format'),
     guests: z.number().int().min(1, 'At least 1 guest').max(50, 'Maximum 50 guests'),
     tableId: z.string().cuid().optional(),
     notes: z.string().max(500, 'Notes max 500 characters').optional(),

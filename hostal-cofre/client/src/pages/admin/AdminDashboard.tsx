@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react'
+import { subscribeOrders } from '../../services/events'
+import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { SystemMetrics } from '../../types'
-import { api, getAccessToken } from '../../services/api'
+import { api } from '../../services/api'
 import { formatCOP } from '../../utils/format'
 import {
   FiGrid,
@@ -37,29 +38,31 @@ export default function AdminDashboard() {
   const [metrics, setMetrics] = useState<SystemMetrics | null>(null)
   const [liveIndicator, setLiveIndicator] = useState(false)
 
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const [reportRes, weeklyRes, resRes] = await Promise.all([
-          api.get('/reports/daily'),
-          api.get('/reports/weekly'),
-          api.get('/reservations'),
-        ])
-        const report = reportRes.data.data
-        const weekly = weeklyRes.data.data
-        const reservations = resRes.data.data
-        setStats({
-          orders: report.summary.totalOrders,
-          reservations: reservations.filter((r: any) => r.status !== 'cancelled').length,
-          todaySales: report.summary.totalSales,
-          weekSales: weekly.totalSales || 0,
-        })
-      } catch {
-        toast.error('Error al cargar estadísticas')
-      }
+  const fetchStats = useCallback(async () => {
+    try {
+      const [reportRes, weeklyRes, resRes] = await Promise.all([
+        api.get('/reports/daily'),
+        api.get('/reports/weekly'),
+        api.get('/reservations'),
+      ])
+      const report = reportRes.data.data
+      const weekly = weeklyRes.data.data
+      const reservations = resRes.data.data
+      setStats({
+        orders: report.summary.totalOrders,
+        reservations: reservations.filter((r: { status: string }) => r.status !== 'cancelled')
+          .length,
+        todaySales: report.summary.totalSales,
+        weekSales: weekly.totalSales || 0,
+      })
+    } catch {
+      toast.error('Error al cargar estadísticas')
     }
-    fetchStats()
   }, [])
+
+  useEffect(() => {
+    void fetchStats()
+  }, [fetchStats])
 
   useEffect(() => {
     const fetchSystem = async () => {
@@ -75,29 +78,19 @@ export default function AdminDashboard() {
   }, [])
 
   useEffect(() => {
-    const token = getAccessToken()
-    if (!token) return
-
-    const eventSource = new EventSource(`/api/orders/events?token=${token}`)
-
-    eventSource.addEventListener('order.created', () => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const unsubscribe = subscribeOrders((event) => {
+      if (!['order.created', 'order.updated', 'payments.updated'].includes(event.action)) return
       setLiveIndicator(true)
-      setStats((prev) => ({ ...prev, orders: prev.orders + 1 }))
-      toast.success('Nuevo pedido recibido')
-      setTimeout(() => setLiveIndicator(false), 2000)
+      void fetchStats()
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => setLiveIndicator(false), 2000)
     })
-
-    eventSource.addEventListener('order.updated', () => {
-      setLiveIndicator(true)
-      setTimeout(() => setLiveIndicator(false), 2000)
-    })
-
-    eventSource.onerror = () => {
-      eventSource.close()
+    return () => {
+      unsubscribe()
+      if (timer) clearTimeout(timer)
     }
-
-    return () => eventSource.close()
-  }, [])
+  }, [fetchStats])
 
   const shortcuts = [
     {
@@ -179,13 +172,13 @@ export default function AdminDashboard() {
             color: 'text-green-600',
           },
           {
-            label: 'Pedidos',
+            label: 'Pedidos cobrados hoy',
             value: stats.orders.toString(),
             icon: FiShoppingCart,
             color: 'text-blue-600',
           },
           {
-            label: 'Reservas',
+            label: 'Reservas activas',
             value: stats.reservations.toString(),
             icon: FiCalendar,
             color: 'text-purple-600',
@@ -244,15 +237,15 @@ export default function AdminDashboard() {
               <span
                 className={`ml-2 font-medium ${health === 'ok' ? 'text-green-600' : 'text-red-600'}`}
               >
-                {health === 'ok' ? 'Activo' : 'Error'}
+                {health === 'ok' ? 'Saludable' : 'Error'}
               </span>
             </div>
             <div>
-              <span className="text-gray-500">Uptime:</span>
+              <span className="text-gray-500">Tiempo activo:</span>
               <span className="ml-2 font-medium">{formatUptime(metrics.uptimeSeconds)}</span>
             </div>
             <div>
-              <span className="text-gray-500">Requests:</span>
+              <span className="text-gray-500">Peticiones:</span>
               <span className="ml-2 font-medium">{metrics.totalRequests.toLocaleString()}</span>
             </div>
             <div>
@@ -264,6 +257,9 @@ export default function AdminDashboard() {
               </span>
             </div>
           </div>
+          <p className="mt-4 text-sm">
+            Logins (exitosos/fallidos): {metrics.authLogins} / {metrics.authFailedLogins}
+          </p>
         </div>
       )}
     </div>

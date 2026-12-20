@@ -4,8 +4,10 @@ import { fileURLToPath } from 'url'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
+const extension = path.extname(__filename)
 
 const options: swaggerJsdoc.Options = {
+  failOnErrors: true,
   definition: {
     openapi: '3.0.0',
     info: {
@@ -14,7 +16,7 @@ const options: swaggerJsdoc.Options = {
       description: 'API REST para el sistema de gestión del restaurante Hostal Cofee',
       contact: { name: 'Hostal Cofee Team' },
     },
-    servers: [{ url: '/api', description: 'API base' }],
+    servers: [{ url: '/', description: 'API base' }],
     components: {
       securitySchemes: {
         bearerAuth: {
@@ -33,10 +35,10 @@ const options: swaggerJsdoc.Options = {
     security: [{ bearerAuth: [] }],
   },
   apis: [
-    path.join(__dirname, 'swagger-*.ts'),
-    path.join(__dirname, 'routes', '*.ts'),
-    path.join(__dirname, 'index.ts'),
-  ],
+    path.resolve(__dirname, '..', `swagger-*${extension}`),
+    path.resolve(__dirname, '..', 'routes', `*${extension}`),
+    path.resolve(__dirname, '..', `index${extension}`),
+  ].map((pattern) => pattern.split(path.sep).join('/')),
 }
 
 export const swaggerSpec = swaggerJsdoc(options)

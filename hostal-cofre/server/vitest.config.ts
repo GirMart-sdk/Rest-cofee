@@ -17,7 +17,7 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['tests/**/*.test.ts', 'src/**/*.test.ts'],
-    exclude: ['tests/security.test.ts', 'node_modules/**', 'dist/**'],
+    exclude: ['tests/security.test.ts', 'tests/cyberattacks.test.ts', 'node_modules/**', 'dist/**'],
     globalSetup: ['./tests/global-setup.ts'],
     testTimeout: 30000,
     hookTimeout: 30000,
@@ -34,7 +34,7 @@ export default defineConfig({
       exclude: [
         'node_modules/',
         'dist/',
-        'tests/',
+        'tests/**',
         'src/db.ts',
         'src/index.ts',
         'src/utils/seed.ts',

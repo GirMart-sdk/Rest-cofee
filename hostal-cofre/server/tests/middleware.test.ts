@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import request from 'supertest'
-import express from 'express'
+import express, { Request, Response } from 'express'
 import jwt from 'jsonwebtoken'
 import { ZodError } from 'zod'
 import { Prisma } from '@prisma/client'
@@ -87,7 +87,7 @@ describe('sanitize middleware', () => {
 
 describe('errorHandler', () => {
   function mockRes() {
-    const res: any = { statusCode: 200 }
+    const res = { statusCode: 200, status: vi.fn(), json: vi.fn() }
     res.status = vi.fn().mockReturnValue(res)
     res.json = vi.fn().mockReturnValue(res)
     return res
@@ -96,7 +96,7 @@ describe('errorHandler', () => {
   it('should return 400 for ZodError', () => {
     const res = mockRes()
     const err = new ZodError([{ code: 'custom', message: 'bad', path: ['name'] }])
-    errorHandler(err, {} as any, res, () => {})
+    errorHandler(err, {} as Request, res as unknown as Response, () => {})
     expect(res.status).toHaveBeenCalledWith(400)
     expect(res.json.mock.calls[0][0].errors).toBeDefined()
   })
@@ -107,7 +107,7 @@ describe('errorHandler', () => {
       code: 'P2002',
       clientVersion: '5',
     })
-    errorHandler(err, {} as any, res, () => {})
+    errorHandler(err, {} as Request, res as unknown as Response, () => {})
     expect(res.status).toHaveBeenCalledWith(409)
   })
 
@@ -117,7 +117,7 @@ describe('errorHandler', () => {
       code: 'P2025',
       clientVersion: '5',
     })
-    errorHandler(err, {} as any, res, () => {})
+    errorHandler(err, {} as Request, res as unknown as Response, () => {})
     expect(res.status).toHaveBeenCalledWith(404)
   })
 
@@ -125,8 +125,8 @@ describe('errorHandler', () => {
     const res = mockRes()
     errorHandler(
       new Prisma.PrismaClientValidationError('bad data', { clientVersion: '5' }),
-      {} as any,
-      res,
+      {} as Request,
+      res as unknown as Response,
       () => {},
     )
     expect(res.status).toHaveBeenCalledWith(400)
@@ -136,8 +136,8 @@ describe('errorHandler', () => {
     const res = mockRes()
     errorHandler(
       Object.assign(new Error('Not found'), { statusCode: 404 }),
-      {} as any,
-      res,
+      {} as Request,
+      res as unknown as Response,
       () => {},
     )
     expect(res.status).toHaveBeenCalledWith(404)
@@ -145,7 +145,7 @@ describe('errorHandler', () => {
 
   it('should return 500 for unknown errors', () => {
     const res = mockRes()
-    errorHandler(new Error('boom'), {} as any, res, () => {})
+    errorHandler(new Error('boom'), {} as Request, res as unknown as Response, () => {})
     expect(res.status).toHaveBeenCalledWith(500)
   })
 })

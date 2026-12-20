@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react'
+import { submissionKey, completeSubmission } from '../../utils/request-id'
+import { useRestaurantConfig } from '../../hooks/useRestaurantConfig'
+import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { MenuItem } from '../../types'
@@ -14,11 +16,6 @@ interface POSCartItem {
   quantity: number
 }
 
-interface RestaurantInfo {
-  name: string
-  nit: string
-}
-
 interface ReceiptData {
   id: string
   receiptNumber: string
@@ -26,6 +23,7 @@ interface ReceiptData {
   total: number
   paymentMethod: string
   paymentPending?: boolean
+  paymentLink?: string
   cashReceived?: number
   change?: number
   cart: POSCartItem[]
@@ -42,6 +40,7 @@ const CATEGORIES = [
 
 export default function AdminPOS() {
   const { t } = useTranslation()
+  const submission = useRef<{ fingerprint: string; key: string } | null>(null)
   const [menuItems, setMenuItems] = useState<MenuItem[]>([])
   const [activeCategory, setActiveCategory] = useState('all')
   const [cart, setCart] = useState<POSCartItem[]>([])
@@ -55,14 +54,12 @@ export default function AdminPOS() {
   const [customerName, setCustomerName] = useState('')
   const [transferConfirmed, setTransferConfirmed] = useState(false)
   const [showReceipt, setShowReceipt] = useState<ReceiptData | null>(null)
-  const [restaurant, setRestaurant] = useState<RestaurantInfo>({ name: 'Hostal Cofre', nit: '' })
+  const restaurant = useRestaurantConfig()
 
   useEffect(() => {
-    Promise.all([api.get('/menu'), api.get('/config/restaurant')])
-      .then(([menuRes, configRes]) => {
-        setMenuItems(menuRes.data.data.filter((i: MenuItem) => i.available))
-        if (configRes.data?.data) setRestaurant(configRes.data.data)
-      })
+    api
+      .get('/menu')
+      .then((menuRes) => setMenuItems(menuRes.data.data.filter((item: MenuItem) => item.available)))
       .catch(() => toast.error(t('pos.loadError')))
       .finally(() => setLoading(false))
   }, [t])
@@ -75,6 +72,7 @@ export default function AdminPOS() {
   const addToCart = (item: MenuItem) => {
     setCart((prev) => {
       const existing = prev.find((ci) => ci.menuItem.id === item.id)
+      if (existing && existing.quantity >= 100) return prev
       if (existing)
         return prev.map((ci) =>
           ci.menuItem.id === item.id ? { ...ci, quantity: ci.quantity + 1 } : ci,
@@ -88,7 +86,9 @@ export default function AdminPOS() {
       setCart((prev) => prev.filter((ci) => ci.menuItem.id !== itemId))
       return
     }
-    setCart((prev) => prev.map((ci) => (ci.menuItem.id === itemId ? { ...ci, quantity: qty } : ci)))
+    setCart((prev) =>
+      prev.map((ci) => (ci.menuItem.id === itemId ? { ...ci, quantity: Math.min(100, qty) } : ci)),
+    )
   }
 
   const clearCart = () => setCart([])
@@ -99,16 +99,39 @@ export default function AdminPOS() {
       toast.error('Confirma que recibiste la transferencia para continuar')
       return
     }
+    if (
+      paymentMethod === 'cash' &&
+      (!Number.isFinite(Number(cashReceived)) || Number(cashReceived) < subtotal)
+    ) {
+      toast.error('El efectivo recibido es insuficiente')
+      return
+    }
     setSubmitting(true)
+    const fingerprint = JSON.stringify({ cart, paymentMethod, customerName, cashReceived })
+    if (submission.current?.fingerprint !== fingerprint)
+      submission.current = { fingerprint, key: submissionKey('pos', fingerprint) }
     try {
-      const res = await api.post('/orders', {
-        customerName: customerName || 'Cliente POS',
-        customerPhone: 'N/A',
-        items: cart.map((ci) => ({ menuItemId: ci.menuItem.id, quantity: ci.quantity })),
-        paymentMethod,
-        orderType: 'tienda',
-      })
+      const res = await api.post(
+        '/orders',
+        {
+          customerName: customerName || 'Cliente POS',
+          customerPhone: 'N/A',
+          items: cart.map((ci) => ({ menuItemId: ci.menuItem.id, quantity: ci.quantity })),
+          paymentMethod,
+          orderType: 'tienda',
+          confirmPayment: paymentMethod !== 'wompi',
+          ...(paymentMethod === 'cash' ? { cashReceived: Number(cashReceived) } : {}),
+        },
+        { headers: { 'Idempotency-Key': submission.current!.key } },
+      )
       const order = res.data.data
+      const receiptCart: POSCartItem[] = Array.isArray(order.items)
+        ? order.items.map((item: { menuItem: MenuItem; quantity: number; price: number }) => ({
+            menuItem: { ...item.menuItem, price: item.price },
+            quantity: item.quantity,
+          }))
+        : [...cart]
+      if (order.orderToken) sessionStorage.setItem(`order-token:${order.id}`, order.orderToken)
 
       if (paymentMethod === 'wompi') {
         let paymentLink = ''
@@ -120,31 +143,30 @@ export default function AdminPOS() {
             paymentData?.data?.payment_link ||
             paymentData?.redirect_url
         } catch {
-          /* el pedido queda pendiente; se puede cobrar luego desde Pedidos */
+          toast.error('Pedido guardado; el pago sigue pendiente. Puedes reintentarlo desde Pagos.')
         }
 
-        setShowReceipt({ ...order, cart: [...cart], paymentPending: true })
+        completeSubmission('pos')
+        submission.current = null
+        setShowReceipt({ ...order, cart: receiptCart, paymentPending: true, paymentLink })
         setCart([])
         setShowPayment(false)
         setCustomerName('')
         setCashReceived('')
         setTransferConfirmed(false)
         if (paymentLink) {
-          window.open(paymentLink, '_blank')
-          toast.success('Pago iniciado con Wompi. Completa el pago en la nueva ventana.')
+          toast.success('Pedido registrado. Abre el enlace para completar el pago.')
         } else {
           toast.success('Pedido registrado con pago pendiente')
         }
         return
       }
 
-      if (paymentMethod !== 'cash') {
-        await api.patch(`/orders/${order.id}/payment`, { paymentStatus: 'paid' })
-      }
-
+      completeSubmission('pos')
+      submission.current = null
       setShowReceipt({
         ...order,
-        cart: [...cart],
+        cart: receiptCart,
         cashReceived: paymentMethod === 'cash' ? parseFloat(cashReceived) || 0 : undefined,
         change:
           paymentMethod === 'cash'
@@ -330,21 +352,23 @@ export default function AdminPOS() {
                   { key: 'daviplata', label: 'DaviPlata', icon: '📲' },
                   { key: 'wompi', label: 'Tarjeta/PSE', icon: '💳' },
                 ] as const
-              ).map((m) => (
-                <button
-                  key={m.key}
-                  onClick={() => {
-                    setPaymentMethod(m.key)
-                    setTransferConfirmed(false)
-                  }}
-                  className={`p-3 rounded-xl border-2 text-center transition-all ${
-                    paymentMethod === m.key ? 'border-primary bg-primary/5' : 'border-gray-200'
-                  }`}
-                >
-                  <span className="text-xl">{m.icon}</span>
-                  <div className="font-semibold text-sm mt-1">{m.label}</div>
-                </button>
-              ))}
+              )
+                .filter((method) => method.key !== 'wompi' || restaurant.onlinePayments !== false)
+                .map((m) => (
+                  <button
+                    key={m.key}
+                    onClick={() => {
+                      setPaymentMethod(m.key)
+                      setTransferConfirmed(false)
+                    }}
+                    className={`p-3 rounded-xl border-2 text-center transition-all ${
+                      paymentMethod === m.key ? 'border-primary bg-primary/5' : 'border-gray-200'
+                    }`}
+                  >
+                    <span className="text-xl">{m.icon}</span>
+                    <div className="font-semibold text-sm mt-1">{m.label}</div>
+                  </button>
+                ))}
             </div>
 
             {(paymentMethod === 'nequi' || paymentMethod === 'daviplata') && (
@@ -453,8 +477,13 @@ export default function AdminPOS() {
                 </p>
                 {showReceipt.paymentPending && (
                   <p className="text-xs font-semibold text-amber-600 mt-1">
-                    Pago pendiente — completa el pago en el enlace de Wompi
+                    Pago pendiente. Confírmalo antes de entregar el pedido.
                   </p>
+                )}
+                {showReceipt.paymentLink && (
+                  <a className="block underline" href={showReceipt.paymentLink}>
+                    Continuar al pago seguro
+                  </a>
                 )}
                 {showReceipt.cashReceived !== undefined && (
                   <>

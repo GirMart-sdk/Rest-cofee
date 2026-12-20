@@ -11,14 +11,22 @@ export interface AuthUser {
 
 export interface AuthRequest extends Request {
   user?: AuthUser
+  tokenVersion?: number
 }
 
 const ALLOWED_ALGORITHMS: Algorithm[] = ['HS256']
 
 function decodeToken(token: string): { id: string; email: string; role: string; ver?: number } {
-  return jwt.verify(token, config.jwtSecret, {
-    algorithms: ALLOWED_ALGORITHMS,
-  }) as unknown as { id: string; email: string; role: string; ver?: number }
+  const payload = jwt.verify(token, config.jwtSecret, { algorithms: ALLOWED_ALGORITHMS })
+  if (
+    typeof payload === 'string' ||
+    payload.purpose ||
+    typeof payload.id !== 'string' ||
+    typeof payload.email !== 'string' ||
+    !['admin', 'client'].includes(payload.role)
+  )
+    throw new Error('Invalid access token')
+  return payload as { id: string; email: string; role: string; ver?: number }
 }
 
 async function resolveUser(payload: {
@@ -49,6 +57,7 @@ export async function authenticate(req: AuthRequest, res: Response, next: NextFu
     if (!user) {
       return res.status(401).json({ success: false, error: 'Invalid token' })
     }
+    req.tokenVersion = payload.ver ?? 0
     req.user = user
     next()
   } catch (error) {
@@ -74,6 +83,7 @@ export async function optionalAuth(req: AuthRequest, res: Response, next: NextFu
       const payload = decodeToken(token)
       const user = await resolveUser(payload)
       if (user) {
+        req.tokenVersion = payload.ver ?? 0
         req.user = user
       }
     } catch {

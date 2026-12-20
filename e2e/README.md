@@ -1,60 +1,39 @@
-# Tests E2E (Playwright)
+# Pruebas completas en navegador
 
-[![Proyecto](https://img.shields.io/badge/Proyecto-Hostal%20Cofee--v2-brightgreen.svg)](../README.md)
-[![Licencia: DEVCO Propietaria](https://img.shields.io/badge/Licencia-DEVCO%20Propietaria-red.svg)](../LICENSE)
-![Framework](https://img.shields.io/badge/Framework-Playwright-brightgreen.svg)
-![Navegador](https://img.shields.io/badge/Navegador-Chromium-blue.svg)
-![Datos Cifrados](https://img.shields.io/badge/Datos-Cifrados-green.svg)
+La batería comprueba navegación, login y renovación de sesión HTTP local, menú, carrito, pedido por QR, reserva persistida, cobro POS y cierre de caja. Un error de la API no se acepta como compra satisfactoria.
 
-![Actualizado](https://img.shields.io/badge/Actualizado-Agosto%202026-orange.svg)
+## Aislamiento
 
----
+Usa una base exclusiva cuyo nombre termine en `_test`. El servidor debe arrancar con `TEST_INSTANCE=e2e`; se niega a hacerlo sobre otro nombre. Playwright comprueba esa marca antes de ejecutar las pruebas. Nunca apuntes la batería a datos operativos.
 
-## ¿Qué son?
+Instala dependencias de raíz, servidor e interfaz; aplica las migraciones en la base de pruebas y carga datos ficticios con el seed en `NODE_ENV=development`. Define las credenciales de administrador y cliente de prueba mediante variables de entorno.
 
-Las pruebas **E2E (de extremo a extremo)** verifican los flujos principales de Hostal Cofee
-tal y como los usaría una persona real, navegando por la aplicación en un navegador real.
+Compila con `npm run build` y arranca el servidor compilado en una terminal:
 
-Cubren los flujos más importantes del sistema:
+```powershell
+$env:NODE_ENV='production'
+$env:APP_MODE='local'
+$env:TEST_INSTANCE='e2e'
+$env:HOST='127.0.0.1'
+$env:PORT='3311'
+$env:CORS_ORIGIN='http://127.0.0.1:3311'
+$env:WOMPI_ENABLED='false'
+# Define también DATABASE_URL y JWT_SECRET de pruebas.
+npm run start
+```
 
-- **Inicio** (home).
-- **Menú** digital.
-- **Inicio de sesión** (autenticación).
-- **Carrito** de compras.
+En otra terminal, desde la raíz, define las mismas credenciales del administrador de prueba:
 
-También incluyen una opción para **generar capturas de pantalla** de las páginas principales,
-que se usan para la documentación del proyecto.
+```powershell
+$env:E2E_BASE_URL='http://127.0.0.1:3311'
+npx playwright install chromium
+npm run test:e2e
+```
 
-## Requisitos
+Si Edge está instalado en Windows, puedes usar `PLAYWRIGHT_CHANNEL=msedge`. El reporte HTML queda en `playwright-report` y las trazas en `test-results/playwright`. Los tests crean datos ficticios: prepara una base limpia al repetirlos.
 
-- Tener el sistema en marcha en **modo desarrollo** (las pruebas no lo inician solas).
-- Instalar por única vez el navegador de pruebas y las dependencias de la suite.
+Las capturas de documentación se ejecutan por separado con `npm run test:e2e:docs`.
 
-## Cómo se ejecutan
+## Seguridad HTTP
 
-Desde la raíz del proyecto, con el sistema corriendo, se ejecuta un único comando para correr
-toda la suite. Los resultados se guardan en carpetas de **reportes** del proyecto.
-
-Las **capturas de pantalla para la documentación** se generan solo cuando se pide
-explícitamente, mediante su propio comando.
-
-## Notas
-
-- Las pruebas **no crean ni modifican datos** de la aplicación: se basan en contenido estable
-  de la interfaz.
-- Si el menú está vacío (sin datos iniciales), las pruebas del carrito se omiten de forma
-  controlada y no se marcan como fallidas.
-- La prueba de inicio de sesión usa un correo ficticio para verificar siempre el flujo de
-  error esperado, de forma estable.
-
----
-
-## Licencia
-
-[![Licencia: DEVCO Propietaria](https://img.shields.io/badge/Licencia-DEVCO%20Propietaria-red.svg)](../LICENSE)
-
-Este proyecto se distribuye bajo una **Licencia de Uso Propietario DEVCO - Versión Comercial**.
-Copyright (c) 2026 **GirMart-SDK**. Todos los derechos reservados.
-
-Prohibida la reproducción total o parcial sin autorización expresa por escrito.
-Para más detalles, consulte el archivo [LICENSE](../LICENSE).
+`npm run test:security` también exige la marca `TEST_INSTANCE=e2e` y crea usuarios ficticios propios; no usa las credenciales del administrador real. Arranca para esta batería una instancia aislada nueva en `NODE_ENV=development`, como hace CI, e instala también las dependencias del cliente para Vite. Define `TEST_URL` y `CORS_ORIGIN` con la dirección de esa instancia. El modo desarrollo permite ejecutar la secuencia completa sin agotar el límite por IP de producción; las protecciones de producción se conservan y se comprueban por separado.

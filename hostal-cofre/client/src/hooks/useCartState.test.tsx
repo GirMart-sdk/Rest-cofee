@@ -65,6 +65,19 @@ describe('useCartState', () => {
     expect(screen.getByTestId('total').textContent).toBe('50000')
   })
 
+  it('preserves other products when increasing or setting one quantity', () => {
+    render(<Probe persistKey={CART_KEY} />)
+    fireEvent.click(screen.getByText('add'))
+    fireEvent.click(screen.getByText('add2'))
+    fireEvent.click(screen.getByText('add'))
+    let saved = JSON.parse(localStorage.getItem(CART_KEY) || '[]')
+    expect(saved.map((item: { quantity: number }) => item.quantity)).toEqual([2, 1])
+    fireEvent.click(screen.getByText('set3'))
+    saved = JSON.parse(localStorage.getItem(CART_KEY) || '[]')
+    expect(saved.map((item: { quantity: number }) => item.quantity)).toEqual([3, 1])
+    expect(screen.getByTestId('total')).toHaveTextContent('100000')
+  })
+
   it('falls back to an empty cart when the stored value is corrupt', () => {
     localStorage.setItem(CART_KEY, 'not-json{')
     render(<Probe persistKey={CART_KEY} />)

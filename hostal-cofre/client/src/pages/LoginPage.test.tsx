@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import LoginPage from './LoginPage'
 
@@ -10,7 +11,8 @@ vi.mock('../context/AuthContext', () => authMock)
 
 const navigateMock = vi.hoisted(() => vi.fn())
 
-vi.mock('react-router-dom', () => ({
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
   useNavigate: () => navigateMock,
 }))
 
@@ -21,7 +23,11 @@ const toastMock = vi.hoisted(() => ({
 vi.mock('react-hot-toast', () => ({ __esModule: true, default: toastMock.toast }))
 
 function renderPage() {
-  return render(<LoginPage />)
+  return render(
+    <MemoryRouter>
+      <LoginPage />
+    </MemoryRouter>,
+  )
 }
 
 describe('LoginPage', () => {
@@ -178,5 +184,26 @@ describe('LoginPage', () => {
     await waitFor(() =>
       expect(toastMock.toast.error).toHaveBeenCalledWith('El email ya está registrado'),
     )
+  })
+  it('verifies a pending second factor, shows rejection and allows choosing another account', async () => {
+    const verifyTwoFactor = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    const cancelTwoFactor = vi.fn()
+    authMock.useAuth.mockReturnValue({
+      twoFactorPending: 'pending',
+      verifyTwoFactor,
+      cancelTwoFactor,
+    })
+    renderPage()
+    fireEvent.change(screen.getByPlaceholderText('Código (6 dígitos)'), {
+      target: { value: '123456' },
+    })
+    fireEvent.submit(screen.getByPlaceholderText('Código (6 dígitos)').closest('form')!)
+    await waitFor(() =>
+      expect(toastMock.toast.error).toHaveBeenCalledWith('Código de verificación incorrecto'),
+    )
+    fireEvent.submit(screen.getByPlaceholderText('Código (6 dígitos)').closest('form')!)
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/'))
+    fireEvent.click(screen.getByRole('button', { name: 'Usar otra cuenta' }))
+    expect(cancelTwoFactor).toHaveBeenCalled()
   })
 })

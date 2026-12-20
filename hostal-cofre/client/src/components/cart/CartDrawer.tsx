@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react'
+import { submissionKey, completeSubmission } from '../../utils/request-id'
+import { useRestaurantConfig } from '../../hooks/useRestaurantConfig'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useCart } from '../../context/CartContext'
 import { useAuth } from '../../context/AuthContext'
@@ -24,6 +26,13 @@ import { DELIVERY_ZONE_LABELS } from '../../types'
 type CheckoutStep = 'cart' | 'type' | 'delivery' | 'details' | 'payment'
 
 export default function CartDrawer() {
+  const restaurant = useRestaurantConfig()
+  const submission = useRef<{ fingerprint: string; key: string } | null>(null)
+  const [placedOrder, setPlacedOrder] = useState<{
+    id: string
+    paymentLink?: string
+    paymentFailed?: boolean
+  } | null>(null)
   const {
     items,
     removeItem,
@@ -63,6 +72,30 @@ export default function CartDrawer() {
       .finally(() => setLoadingTables(false))
   }, [orderType, tables.length, loadingTables])
 
+  if (placedOrder)
+    return (
+      <div className="text-center py-12 space-y-5" role="status">
+        <h2 className="text-2xl font-display">Pedido registrado</h2>
+        <p>Conserva esta referencia: {placedOrder.id}</p>
+        {placedOrder.paymentLink && (
+          <a className="btn-primary inline-block" href={placedOrder.paymentLink}>
+            Continuar al pago seguro
+          </a>
+        )}
+        {placedOrder.paymentFailed && (
+          <p>
+            Tu pedido está guardado. El pago sigue pendiente; consulta su estado para reintentarlo.
+          </p>
+        )}
+        <a className="block underline" href={`/pagos/respuesta?order=${placedOrder.id}`}>
+          Consultar estado del pago
+        </a>
+        <button onClick={() => setPlacedOrder(null)} className="underline">
+          Volver al menú
+        </button>
+      </div>
+    )
+
   if (items.length === 0) {
     return (
       <div className="text-center py-20">
@@ -93,50 +126,71 @@ export default function CartDrawer() {
     }
 
     setSubmitting(true)
+    const fingerprint = JSON.stringify({
+      items,
+      customerName,
+      customerPhone,
+      customerEmail,
+      paymentMethod,
+      orderType,
+      address,
+      deliveryZone,
+      deliveryNotes,
+      selectedTableId,
+    })
+    if (submission.current?.fingerprint !== fingerprint)
+      submission.current = { fingerprint, key: submissionKey('checkout', fingerprint) }
     try {
       const orderItems = items.map((i) => ({
         menuItemId: i.menuItem.id,
         quantity: i.quantity,
       }))
 
-      const { data: orderRes } = await api.post('/orders', {
-        customerName,
-        customerPhone,
-        ...(customerEmail ? { customerEmail } : {}),
-        items: orderItems,
-        paymentMethod,
-        orderType,
-        ...(orderType === 'domicilio'
-          ? {
-              deliveryZone,
-              address,
-              deliveryNotes: deliveryNotes || undefined,
-            }
-          : {}),
-        ...(orderType === 'mesa' ? { tableId: selectedTableId } : {}),
-      })
-      const order = orderRes.data as { id: string }
+      const { data: orderRes } = await api.post(
+        '/orders',
+        {
+          customerName,
+          customerPhone,
+          ...(customerEmail ? { customerEmail } : {}),
+          items: orderItems,
+          paymentMethod,
+          orderType,
+          ...(orderType === 'domicilio'
+            ? {
+                deliveryZone,
+                address,
+                deliveryNotes: deliveryNotes || undefined,
+              }
+            : {}),
+          ...(orderType === 'mesa' ? { tableId: selectedTableId } : {}),
+        },
+        { headers: { 'Idempotency-Key': submission.current!.key } },
+      )
+      const order = orderRes.data as { id: string; orderToken?: string }
+      if (order.orderToken) sessionStorage.setItem(`order-token:${order.id}`, order.orderToken)
+      let paymentLink: string | undefined
+      let paymentFailed = false
 
       if (paymentMethod === 'wompi' && order?.id) {
         try {
-          const paymentRes = await api.post('/payments/create-transaction', {
-            orderId: order.id,
-          })
+          const paymentRes = await api.post(
+            '/payments/create-transaction',
+            {
+              orderId: order.id,
+            },
+            { headers: { 'X-Order-Token': order.orderToken ?? '' } },
+          )
           const paymentData = paymentRes.data?.data
-          const paymentLink =
+          paymentLink =
             paymentData?.payment_link ||
             paymentData?.data?.payment_link ||
             paymentData?.redirect_url
-          if (paymentLink) {
-            window.open(paymentLink, '_blank')
-            toast.success('Pago iniciado con Wompi. Completa el pago en la nueva ventana.')
-          } else {
-            toast.success(
-              `Orden registrada. Referencia de pago: ${paymentData?.id || order.id}. La confirmación llega automáticamente.`,
-            )
-          }
+          if (!paymentLink && !paymentData?.alreadyPaid) paymentFailed = true
         } catch {
-          toast.error('Pedido registrado. Inicia sesión para completar el pago en línea.')
+          paymentFailed = true
+          toast.error(
+            'Pedido registrado. El pago está pendiente; puedes reintentarlo sin crear otro pedido.',
+          )
         }
       }
 
@@ -152,15 +206,18 @@ export default function CartDrawer() {
             ? `\nDirección: ${address}\nEnvío: ${formatCOP(deliveryFee)}`
             : '') +
           `\n\n*Total: ${formatCOP(orderType === 'domicilio' ? grandTotal : total)}*\nMétodo de pago: ${paymentMethod.toUpperCase()}\nCliente: ${customerName}\nTel: ${customerPhone}`
-        const whatsappPhone = import.meta.env.VITE_WHATSAPP_PHONE || '573001234567'
+        const whatsappPhone = restaurant.whatsappPhone
         whatsappService.sendOrder(whatsappPhone, summary)
       }
 
       toast.success(
         orderType === 'mesa'
           ? 'Pedido registrado en mesa'
-          : 'Pedido registrado y enviado por WhatsApp',
+          : 'Pedido registrado. Confirma el mensaje en WhatsApp si se abrió la aplicación.',
       )
+      setPlacedOrder({ id: order.id, paymentLink, paymentFailed })
+      completeSubmission('checkout')
+      submission.current = null
       clearCart()
       setStep('cart')
     } catch (err) {
@@ -411,21 +468,23 @@ export default function CartDrawer() {
                 { key: 'nequi', label: 'Nequi', icon: '📱', desc: 'Transferencia' },
                 { key: 'daviplata', label: 'DaviPlata', icon: '📲', desc: 'Transferencia' },
               ] as const
-            ).map((m) => (
-              <button
-                key={m.key}
-                onClick={() => setPaymentMethod(m.key)}
-                className={`p-4 rounded-xl border-2 text-left transition-all ${
-                  paymentMethod === m.key
-                    ? 'border-primary bg-primary/5 shadow-lg'
-                    : 'border-gray-200 hover:border-gray-300'
-                }`}
-              >
-                <span className="text-2xl">{m.icon}</span>
-                <div className="font-bold mt-2">{m.label}</div>
-                <div className="text-sm text-gray-500">{m.desc}</div>
-              </button>
-            ))}
+            )
+              .filter((method) => method.key !== 'wompi' || restaurant.onlinePayments !== false)
+              .map((m) => (
+                <button
+                  key={m.key}
+                  onClick={() => setPaymentMethod(m.key)}
+                  className={`p-4 rounded-xl border-2 text-left transition-all ${
+                    paymentMethod === m.key
+                      ? 'border-primary bg-primary/5 shadow-lg'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <span className="text-2xl">{m.icon}</span>
+                  <div className="font-bold mt-2">{m.label}</div>
+                  <div className="text-sm text-gray-500">{m.desc}</div>
+                </button>
+              ))}
           </div>
 
           <div className="bg-gray-50 rounded-2xl p-6 mb-8 space-y-2">

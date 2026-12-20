@@ -28,7 +28,7 @@ const STATUS_LABELS: Record<string, string> = {
   cancelled: 'Cancelado',
 }
 
-const ORDER_TYPE_CONFIG: Record<string, { label: string; icon: any; color: string }> = {
+const ORDER_TYPE_CONFIG: Record<string, { label: string; icon: typeof FiTruck; color: string }> = {
   domicilio: { label: 'Domicilio', icon: FiTruck, color: 'bg-orange-100 text-orange-700' },
   tienda: { label: 'Tienda/POS', icon: FiHome, color: 'bg-blue-100 text-blue-700' },
   mesa: { label: 'Mesa', icon: FiGrid, color: 'bg-green-100 text-green-700' },
@@ -67,7 +67,10 @@ export default function AdminOrders() {
       setConnected(true)
       if (event.action === 'order.created') {
         const order = event.data as Order
-        if (pageRef.current === 1) setOrders((prev) => [order, ...prev])
+        if (pageRef.current === 1)
+          setOrders((prev) =>
+            [order, ...prev.filter((existing) => existing.id !== order.id)].slice(0, 50),
+          )
         toast.success(`Nuevo pedido ${order.receiptNumber || ''}`.trim())
       } else if (event.action === 'order.updated') {
         const updated = event.data as Order
@@ -270,7 +273,7 @@ export default function AdminOrders() {
                       <span>
                         {ci.quantity}x {ci.menuItem?.name || 'Platillo'}
                       </span>
-                      <span>{formatCOP((ci.menuItem?.price || 0) * ci.quantity)}</span>
+                      <span>{formatCOP(ci.price * ci.quantity)}</span>
                     </div>
                   ))}
                   {order.deliveryFee > 0 && (
@@ -300,22 +303,26 @@ export default function AdminOrders() {
                       Salir a Entregar
                     </button>
                   )}
-                  {order.status !== 'delivered' && order.status !== 'cancelled' && (
-                    <button
-                      onClick={() => updateStatus(order.id, 'cancelled')}
-                      className="px-4 py-2 bg-red-100 text-red-600 rounded-lg text-sm font-semibold hover:bg-red-200"
-                    >
-                      Cancelar
-                    </button>
-                  )}
-                  {order.paymentMethod !== 'cash' && order.paymentStatus !== 'paid' && (
-                    <button
-                      onClick={() => markPaid(order.id)}
-                      className="px-4 py-2 bg-green-100 text-green-700 rounded-lg text-sm font-semibold hover:bg-green-200"
-                    >
-                      Marcar Pagado
-                    </button>
-                  )}
+                  {order.status !== 'delivered' &&
+                    order.status !== 'cancelled' &&
+                    order.paymentStatus !== 'paid' && (
+                      <button
+                        onClick={() => updateStatus(order.id, 'cancelled')}
+                        className="px-4 py-2 bg-red-100 text-red-600 rounded-lg text-sm font-semibold hover:bg-red-200"
+                      >
+                        Cancelar
+                      </button>
+                    )}
+                  {order.paymentMethod !== 'wompi' &&
+                    order.paymentStatus !== 'paid' &&
+                    order.status !== 'cancelled' && (
+                      <button
+                        onClick={() => markPaid(order.id)}
+                        className="px-4 py-2 bg-green-100 text-green-700 rounded-lg text-sm font-semibold hover:bg-green-200"
+                      >
+                        Marcar Pagado
+                      </button>
+                    )}
                 </div>
               </motion.div>
             )

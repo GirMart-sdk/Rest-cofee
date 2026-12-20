@@ -32,7 +32,7 @@ export class TableService {
       ...table,
       isOccupied: table.orders.length > 0,
       activeOrderCount: table.orders.length,
-      totalPending: table.orders.reduce((sum, o) => sum + o.total, 0),
+      totalPending: table.orders.reduce((sum, o) => sum + Number(o.total), 0),
     }))
   }
 

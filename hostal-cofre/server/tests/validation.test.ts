@@ -153,7 +153,7 @@ describe('Order Validation', () => {
         items: [{ menuItemId: 'test', quantity: 1 }],
       })
     expect(res.status).toBe(400)
-    expect(res.body.errors.some((e: any) => e.path.includes('address'))).toBe(true)
+    expect(res.body.errors.some((e: { path: string[] }) => e.path.includes('address'))).toBe(true)
   })
 
   it('should reject a domicilio order without a delivery zone', async () => {
@@ -168,7 +168,9 @@ describe('Order Validation', () => {
         items: [{ menuItemId: 'test', quantity: 1 }],
       })
     expect(res.status).toBe(400)
-    expect(res.body.errors.some((e: any) => e.path.includes('deliveryZone'))).toBe(true)
+    expect(res.body.errors.some((e: { path: string[] }) => e.path.includes('deliveryZone'))).toBe(
+      true,
+    )
   })
 
   it('should accept a domicilio order with address and delivery zone', async () => {

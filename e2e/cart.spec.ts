@@ -17,9 +17,7 @@ test.describe('Carrito', () => {
     await expect(page.getByText('Cargando menú...')).toBeHidden()
 
     const addButtons = page.getByRole('button', { name: 'Añadir', exact: true })
-    if ((await addButtons.count()) === 0) {
-      test.skip(true, 'Menú vacío: no hay platillos disponibles para añadir al carrito')
-    }
+    await expect(addButtons.first()).toBeVisible()
 
     const addButton = addButtons.first()
     const card = page.locator('.card', { has: addButton }).first()

@@ -1,3 +1,4 @@
+import { dateSchema } from '../utils/business-time.js'
 import { Router, Response } from 'express'
 import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth.js'
 import { ReportService } from '../services/report.service.js'
@@ -5,8 +6,8 @@ import { ReportService } from '../services/report.service.js'
 const router = Router()
 
 router.get('/daily', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
-  const { date } = req.query
-  const report = await ReportService.getDailyReport(date as string)
+  const date = dateSchema.optional().parse(req.query.date)
+  const report = await ReportService.getDailyReport(date)
   res.json({ success: true, data: report })
 })
 

@@ -1,3 +1,4 @@
+import type { Money } from './money.js'
 interface PublicOrderItem {
   id: string
   quantity: number
@@ -17,28 +18,28 @@ export interface PublicOrder {
 export function toPublicOrder(order: {
   id: string
   status: string
-  total: number
+  total: Money
   orderType?: string | null
   createdAt: Date
   items?: Array<{
     id: string
     quantity: number
-    price: number
-    menuItem?: { id: string; name: string; price: number } | null
+    price: Money
+    menuItem?: { id: string; name: string; price: Money } | null
   }>
 }): PublicOrder {
   return {
     id: order.id,
     status: order.status,
-    total: order.total,
+    total: Number(order.total),
     orderType: order.orderType ?? null,
     createdAt: order.createdAt,
     items: (order.items ?? []).map((item) => ({
       id: item.id,
       quantity: item.quantity,
-      price: item.price,
+      price: Number(item.price),
       menuItem: item.menuItem
-        ? { id: item.menuItem.id, name: item.menuItem.name, price: item.menuItem.price }
+        ? { id: item.menuItem.id, name: item.menuItem.name, price: Number(item.menuItem.price) }
         : null,
     })),
   }

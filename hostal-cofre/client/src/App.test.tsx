@@ -10,6 +10,9 @@ vi.mock('./services/api', () => ({
     get: vi.fn().mockResolvedValue({ data: { data: [] } }),
     post: vi.fn().mockResolvedValue({ data: { data: {} } }),
   },
+  setAccessToken: vi.fn(),
+  clearTokens: vi.fn(),
+  refreshTokens: vi.fn().mockResolvedValue(false),
 }))
 
 function renderApp(route = '/') {

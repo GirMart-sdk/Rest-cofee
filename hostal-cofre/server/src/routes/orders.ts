@@ -1,3 +1,6 @@
+import { orderAccessToken } from '../utils/order-access.js'
+import { createHash } from 'node:crypto'
+import { paginationSchema } from '../utils/pagination.js'
 import { Router, Response, NextFunction } from 'express'
 import { authenticate, requireAdmin, AuthRequest, optionalAuth } from '../middleware/auth.js'
 import { validate } from '../middleware/validation.js'
@@ -19,12 +22,21 @@ function limitAnonymous(req: AuthRequest, res: Response, next: NextFunction) {
   return anonymousOrderLimiter(req, res, next)
 }
 
+function getIdempotencyKey(req: AuthRequest): string | undefined {
+  const header = req.get('Idempotency-Key')
+  if (!header) return undefined
+  const key = z.string().uuid().parse(header)
+  return createHash('sha256')
+    .update(`${req.user?.id ?? 'guest'}:${key}`)
+    .digest('hex')
+}
+
 function buildOrderSummary(order: {
   receiptNumber: string | null
   customerName: string
   customerPhone: string
   orderType: string
-  total: number
+  total: number | { toString(): string }
   items: Array<{ quantity: number; menuItem: { name: string } }>
 }): string {
   const items = order.items.map((item) => `• ${item.quantity}x ${item.menuItem.name}`).join('\n')
@@ -42,7 +54,7 @@ function buildOrderSummary(order: {
     '',
     items,
     '',
-    `💰 Total: $${order.total.toLocaleString('es-CO')}`,
+    `💰 Total: $${Number(order.total).toLocaleString('es-CO')}`,
   ].join('\n')
 }
 
@@ -51,7 +63,15 @@ function notifyNewOrder(order: Parameters<typeof buildOrderSummary>[0]) {
 }
 
 router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
-  const { orderType, status, page, limit } = req.query
+  const { orderType, status } = z
+    .object({
+      orderType: z.enum(['domicilio', 'tienda', 'mesa']).optional(),
+      status: z
+        .enum(['pending', 'preparing', 'ready', 'out_for_delivery', 'delivered', 'cancelled'])
+        .optional(),
+    })
+    .parse(req.query)
+  const { page, limit } = paginationSchema.parse(req.query)
   const result = await OrderService.getAll(
     req.user!.id,
     req.user!.role,
@@ -60,8 +80,8 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
       status: status as string,
     },
     {
-      page: page ? parseInt(page as string, 10) : undefined,
-      limit: limit ? parseInt(limit as string, 10) : undefined,
+      page,
+      limit,
     },
     req.user!.email,
   )
@@ -97,27 +117,7 @@ router.get('/zones', (_req, res: Response) => {
   res.json({ success: true, data: zones })
 })
 
-router.get('/events', async (req: AuthRequest, res: Response) => {
-  // EventSource no soporta headers custom; aceptar token via query param.
-  const token = (req.query.token as string) || req.headers.authorization?.replace('Bearer ', '')
-  if (!token) {
-    return res.status(401).json({ success: false, error: 'Authentication required' })
-  }
-
-  let payload: { id: string; email: string; role: string; ver?: number }
-  try {
-    const jwt = await import('jsonwebtoken')
-    payload = jwt.default.verify(token, config.jwtSecret, {
-      algorithms: ['HS256'],
-    }) as typeof payload
-  } catch {
-    return res.status(401).json({ success: false, error: 'Invalid token' })
-  }
-
-  if (payload.role !== 'admin') {
-    return res.status(403).json({ success: false, error: 'Admin access required' })
-  }
-
+router.get('/events', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   if (!eventBus.addClient(res)) {
     return res.status(503).json({ success: false, error: 'Too many real-time connections' })
   }
@@ -130,7 +130,21 @@ router.get('/events', async (req: AuthRequest, res: Response) => {
 
   res.write('event: hello\ndata: {"action":"connected"}\n\n')
 
-  const heartbeat = setInterval(() => {
+  const startedAt = Date.now()
+  const heartbeat = setInterval(async () => {
+    const prisma = (await import('../db.js')).default
+    const user = await prisma.user
+      .findUnique({ where: { id: req.user!.id }, select: { role: true, tokenVersion: true } })
+      .catch(() => null)
+    if (
+      !user ||
+      user.role !== 'admin' ||
+      user.tokenVersion !== req.tokenVersion ||
+      Date.now() - startedAt >= 5 * 60 * 1000
+    ) {
+      res.end()
+      return
+    }
     res.write(': ping\n\n')
   }, 30000)
 
@@ -159,6 +173,8 @@ const createOrderSchema = z.object({
       deliveryZone: z.enum(['centro', 'periurbano', 'lejano']).optional(),
       deliveryNotes: z.string().trim().max(500).optional(),
       shiftId: z.string().cuid().optional(),
+      confirmPayment: z.boolean().optional(),
+      cashReceived: z.number().finite().min(0).max(999999999999).optional(),
     })
     .superRefine((data, ctx) => {
       if (data.orderType === 'domicilio') {
@@ -199,6 +215,10 @@ router.post(
       deliveryNotes,
       shiftId,
     } = req.body
+    if (req.body.confirmPayment && req.user?.role !== 'admin')
+      throw Object.assign(new Error('Admin access required to confirm payment'), {
+        statusCode: 403,
+      })
     const order = await OrderService.create({
       customerName,
       customerPhone,
@@ -212,10 +232,17 @@ router.post(
       deliveryZone,
       deliveryNotes,
       shiftId,
+      confirmPayment: req.user?.role === 'admin' && req.body.confirmPayment === true,
+      cashReceived: req.body.cashReceived,
+      idempotencyKey: getIdempotencyKey(req),
     })
-    notifyNewOrder(order)
-    eventBus.broadcast('order.created', order)
-    res.status(201).json({ success: true, data: order })
+    if (!order.replayed) {
+      notifyNewOrder(order)
+      eventBus.broadcast('order.created', order)
+    }
+    res
+      .status(order.replayed ? 200 : 201)
+      .json({ success: true, data: { ...order, orderToken: orderAccessToken(order.id) } })
   },
 )
 
@@ -228,6 +255,8 @@ const createTableOrderSchema = z.object({
     items: z.array(orderItemSchema).min(1).max(50),
     tableNumber: z.number().int().positive(),
     shiftId: z.string().cuid().optional(),
+    confirmPayment: z.boolean().optional(),
+    cashReceived: z.number().finite().min(0).max(999999999999).optional(),
   }),
 })
 
@@ -246,6 +275,10 @@ router.post(
       tableNumber,
       shiftId,
     } = req.body
+    if (req.body.confirmPayment && req.user?.role !== 'admin')
+      throw Object.assign(new Error('Admin access required to confirm payment'), {
+        statusCode: 403,
+      })
     const order = await OrderService.createFromTable({
       customerName,
       customerPhone,
@@ -255,10 +288,17 @@ router.post(
       items,
       tableNumber,
       shiftId,
+      confirmPayment: req.user?.role === 'admin' && req.body.confirmPayment === true,
+      cashReceived: req.body.cashReceived,
+      idempotencyKey: getIdempotencyKey(req),
     })
-    notifyNewOrder(order)
-    eventBus.broadcast('order.created', order)
-    res.status(201).json({ success: true, data: order })
+    if (!order.replayed) {
+      notifyNewOrder(order)
+      eventBus.broadcast('order.created', order)
+    }
+    res
+      .status(order.replayed ? 200 : 201)
+      .json({ success: true, data: { ...order, orderToken: orderAccessToken(order.id) } })
   },
 )
 
@@ -303,6 +343,11 @@ router.patch(
   }),
   validate(updatePaymentSchema),
   async (req: AuthRequest, res: Response) => {
+    const existing = await OrderService.getById(req.params.id)
+    if (existing.paymentMethod === 'wompi')
+      throw Object.assign(new Error('Wompi payments are confirmed by the provider'), {
+        statusCode: 409,
+      })
     const order = await OrderService.updatePayment(
       req.params.id,
       req.body.paymentStatus,

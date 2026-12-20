@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { config } from '../config/index.js'
 
 export interface DeliveryZoneConfig {
@@ -10,16 +11,21 @@ export interface DeliveryZoneConfig {
 function parseDeliveryZones(): Record<string, DeliveryZoneConfig> {
   const raw = process.env.DELIVERY_ZONES
   if (raw) {
-    try {
-      const parsed = JSON.parse(raw) as DeliveryZoneConfig[]
-      const zones: Record<string, DeliveryZoneConfig> = {}
-      for (const z of parsed) {
-        zones[z.name] = z
-      }
-      return zones
-    } catch {
-      // fall through to defaults
-    }
+    const parsed = z
+      .array(
+        z.object({
+          name: z.enum(['centro', 'periurbano', 'lejano']),
+          label: z.string().trim().min(1).max(100),
+          fee: z.number().finite().min(0).max(1000000000).multipleOf(0.01),
+          estimatedMinutes: z.number().int().min(1).max(600),
+        }),
+      )
+      .min(1)
+      .max(3)
+      .parse(JSON.parse(raw))
+    if (new Set(parsed.map((zone) => zone.name)).size !== parsed.length)
+      throw new Error('Duplicate delivery zone names')
+    return Object.fromEntries(parsed.map((zone) => [zone.name, zone]))
   }
   return {
     centro: {

@@ -37,7 +37,7 @@ export function useCartState(persistKey?: string): CartState {
         const existing = prev.find((ci) => ci.menuItem.id === item.id)
         const next = existing
           ? prev.map((ci) =>
-              ci.menuItem.id === item.id ? { ...ci, quantity: ci.quantity + 1 } : ci,
+              ci.menuItem.id === item.id ? { ...ci, quantity: Math.min(100, ci.quantity + 1) } : ci,
             )
           : [...prev, { menuItem: item, quantity: 1 }]
         persist(next)
@@ -65,7 +65,11 @@ export function useCartState(persistKey?: string): CartState {
         return
       }
       setItems((prev) => {
-        const next = prev.map((ci) => (ci.menuItem.id === itemId ? { ...ci, quantity } : ci))
+        const next = prev.map((ci) =>
+          ci.menuItem.id === itemId
+            ? { ...ci, quantity: Math.min(100, Math.max(1, Math.trunc(quantity))) }
+            : ci,
+        )
         persist(next)
         return next
       })

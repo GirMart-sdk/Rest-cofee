@@ -6,7 +6,7 @@ export const REFRESH_COOKIE_NAME = 'hostal_refresh'
 
 const REFRESH_COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: config.nodeEnv === 'production',
+  secure: config.secureCookies,
   sameSite: 'lax' as const,
   path: '/api/auth',
 }
@@ -30,7 +30,11 @@ export function getRefreshToken(req: Request): string | undefined {
   for (const part of header.split(';')) {
     const [name, ...rest] = part.trim().split('=')
     if (name === REFRESH_COOKIE_NAME) {
-      return decodeURIComponent(rest.join('='))
+      try {
+        return decodeURIComponent(rest.join('='))
+      } catch {
+        return undefined
+      }
     }
   }
   return undefined

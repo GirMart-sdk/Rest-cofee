@@ -104,6 +104,7 @@ describe('AdminReports', () => {
     await waitFor(() =>
       expect(apiMock.api.get).toHaveBeenLastCalledWith('/reports/daily', {
         params: { date: '2026-08-07' },
+        signal: expect.any(AbortSignal),
       }),
     )
   })

@@ -111,4 +111,74 @@ describe('AdminPayments', () => {
 
     expect(await screen.findByText('Sin pagos Wompi')).toBeInTheDocument()
   })
+  it('refreshes the list and opens checkout for a pending order', async () => {
+    apiMock.api.post.mockResolvedValue({
+      data: { data: { payment_link: 'https://checkout.wompi.co/p/' } },
+    })
+    renderPage()
+    await screen.findByText('Cliente Uno')
+    fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
+    await screen.findByText('Cliente Uno')
+    fireEvent.click(screen.getByRole('button', { name: 'Preparar cobro' }))
+    expect(await screen.findByRole('link', { name: 'Continuar al pago seguro' })).toHaveAttribute(
+      'href',
+      'https://checkout.wompi.co/p/',
+    )
+  })
+  it('reports checkout and transaction lookup failures', async () => {
+    apiMock.api.get.mockImplementation((url?: string) =>
+      url?.includes('/transactions/') ? Promise.reject(new Error('offline')) : mockGet(url),
+    )
+    apiMock.api.post.mockRejectedValue(new Error('offline'))
+    renderPage()
+    await screen.findByText('Cliente Uno')
+    fireEvent.click(screen.getByRole('button', { name: 'Preparar cobro' }))
+    await waitFor(() =>
+      expect(toastMock.toast.error).toHaveBeenCalledWith('No se pudo iniciar el pago'),
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Ver transacción/ }))
+    await waitFor(() =>
+      expect(toastMock.toast.error).toHaveBeenCalledWith('No se pudo consultar la transacción'),
+    )
+  })
+  it('shows reconciliation warnings and disabled payment configuration', async () => {
+    apiMock.api.get.mockImplementation((url?: string) => {
+      if (url === '/payments/status')
+        return Promise.resolve({
+          data: {
+            data: {
+              mode: 'production',
+              enabled: false,
+              publicKeyConfigured: false,
+              needsReview: 1,
+            },
+          },
+        })
+      if (url === '/payments/review')
+        return Promise.resolve({
+          data: {
+            data: [{ id: 'event-1', transactionId: 'txn-review', reason: 'Duplicate payment' }],
+          },
+        })
+      return mockGet(url)
+    })
+    renderPage()
+    expect(await screen.findByRole('alert')).toHaveTextContent('txn-review')
+    expect(screen.getByText(/están desactivados/)).toBeInTheDocument()
+  })
+  it('reports a failed list request', async () => {
+    apiMock.api.get.mockRejectedValue(new Error('offline'))
+    renderPage()
+    await waitFor(() => expect(toastMock.toast.error).toHaveBeenCalledWith('Error al cargar pagos'))
+  })
+  it('closes transaction details using the overlay', async () => {
+    renderPage()
+    await screen.findByText('Cliente Dos')
+    fireEvent.click(screen.getByRole('button', { name: /Ver transacción/ }))
+    const title = await screen.findByText('Detalle de Transacción')
+    fireEvent.click(title.closest('.modal-content')!)
+    expect(title).toBeInTheDocument()
+    fireEvent.click(title.closest('.modal-overlay')!)
+    expect(screen.queryByText('Detalle de Transacción')).not.toBeInTheDocument()
+  })
 })

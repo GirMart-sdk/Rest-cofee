@@ -25,6 +25,8 @@ export function subscribeOrders(onEvent: (event: SseEvent) => void): () => void 
   let controller: AbortController | null = null
   let shouldRun = true
   let retryDelay = 1000
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
+  let refreshedOnce = false
 
   async function connect(): Promise<void> {
     if (!shouldRun) return
@@ -43,6 +45,8 @@ export function subscribeOrders(onEvent: (event: SseEvent) => void): () => void 
     }
 
     if (res.status === 401) {
+      if (refreshedOnce) return
+      refreshedOnce = true
       const refreshed = await refreshTokens()
       if (refreshed && shouldRun) {
         retryDelay = 1000
@@ -56,6 +60,8 @@ export function subscribeOrders(onEvent: (event: SseEvent) => void): () => void 
       return
     }
 
+    refreshedOnce = false
+    retryDelay = 1000
     const reader = res.body.getReader()
     const decoder = new TextDecoder()
     let buffer = ''
@@ -84,7 +90,7 @@ export function subscribeOrders(onEvent: (event: SseEvent) => void): () => void 
   function scheduleReconnect(): void {
     if (!shouldRun) return
     retryDelay = Math.min(retryDelay * 2, 30000)
-    setTimeout(() => {
+    retryTimer = setTimeout(() => {
       void connect()
     }, retryDelay)
   }
@@ -94,5 +100,6 @@ export function subscribeOrders(onEvent: (event: SseEvent) => void): () => void 
   return () => {
     shouldRun = false
     controller?.abort()
+    if (retryTimer) clearTimeout(retryTimer)
   }
 }

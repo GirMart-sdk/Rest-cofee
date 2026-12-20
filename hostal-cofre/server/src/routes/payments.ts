@@ -1,151 +1,163 @@
 import { Router, Response } from 'express'
 import crypto from 'node:crypto'
-import { config } from '../config/index.js'
-import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth.js'
-import { validate } from '../middleware/validation.js'
-import { OrderService } from '../services/order.service.js'
-import prisma from '../db.js'
 import { z } from 'zod'
+import { config } from '../config/index.js'
+import { authenticate, optionalAuth, requireAdmin, AuthRequest } from '../middleware/auth.js'
+import { OrderService, lockShift } from '../services/order.service.js'
+import { canAccessOrder } from '../utils/order-access.js'
+import { cents } from '../utils/money.js'
+import prisma from '../db.js'
 import { logger } from '../utils/logger.js'
 import { metrics } from '../utils/metrics.js'
+import { eventBus } from '../utils/events.js'
+import { makeLimiter } from '../utils/rateLimit.js'
 
 const router = Router()
+const checkoutLimiter = makeLimiter(20)
 
-const createTransactionSchema = z.object({
-  body: z.object({
-    orderId: z.string().cuid('Invalid order ID'),
-    customer_email: z.string().trim().email().optional(),
-    payment_method: z
-      .object({
-        type: z.enum(['CARD', 'BANCOLOMBIA_TRANSFER', 'PSE', 'NEQUI']),
-        ...({} as Record<string, unknown>),
-      })
-      .optional(),
-  }),
-})
-
-type FetchResponse = Awaited<ReturnType<typeof fetch>>
-
-async function wompiFetch(path: string, init?: RequestInit): Promise<FetchResponse> {
-  const response = await fetch(`${config.wompi.baseUrl}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${config.wompi.privateKey}`,
-      ...(init?.headers || {}),
-    },
+async function wompiTransaction(id: string) {
+  const response = await fetch(`${config.wompi.baseUrl}/transactions/${encodeURIComponent(id)}`, {
+    headers: { Authorization: `Bearer ${config.wompi.publicKey}` },
+    signal: AbortSignal.timeout(10000),
   })
-
-  if (!response.ok) {
-    // Nunca logueamos el cuerpo de la respuesta (puede contener datos del cliente).
-    metrics.inc('paymentsFailed')
-    logger.warn('wompi request failed', {
-      path,
-      status: response.status,
-      mode: config.wompi.mode,
+  if (!response.ok)
+    throw Object.assign(new Error('Payment provider is unavailable'), { statusCode: 503 })
+  const body = await response.json()
+  return z
+    .object({
+      id: z.string().min(1),
+      reference: z.string().min(1),
+      status: z.string(),
+      amount_in_cents: z.number().int().positive(),
+      currency: z.literal('COP'),
     })
-    throw Object.assign(new Error('Payment provider request failed'), {
-      statusCode: response.status >= 500 ? 502 : 400,
-    })
-  }
-
-  return response
+    .parse(body.data)
 }
 
 router.post(
   '/create-transaction',
-  authenticate,
-  validate(createTransactionSchema),
+  optionalAuth,
+  checkoutLimiter,
   async (req: AuthRequest, res: Response) => {
-    const { orderId, customer_email, payment_method } = req.body
-
+    const { orderId } = z.object({ orderId: z.string().cuid() }).parse(req.body)
     const order = await prisma.order.findUnique({ where: { id: orderId } })
     if (!order) throw Object.assign(new Error('Order not found'), { statusCode: 404 })
-
-    if (order.paymentStatus === 'paid') {
+    if (!canAccessOrder(req, order))
+      return res
+        .status(req.user ? 403 : 401)
+        .json({ success: false, error: 'Order access required' })
+    if (order.paymentMethod !== 'wompi' || order.status === 'cancelled')
+      throw Object.assign(new Error('Order is not eligible for online payment'), {
+        statusCode: 409,
+      })
+    if (order.paymentStatus === 'paid')
       return res.json({
         success: true,
-        data: {
-          id: order.paymentId,
-          status: 'APPROVED',
-          alreadyPaid: true,
-          amount_in_cents: Math.round(order.total * 100),
-        },
+        data: { id: order.paymentId, status: 'APPROVED', alreadyPaid: true },
       })
-    }
-
-    const amountInCents = Math.round(order.total * 100)
-    const reference = order.receiptNumber || order.id
-    const email = customer_email || order.customerEmail
-    if (!email) {
-      throw Object.assign(new Error('Customer email is required to create a payment'), {
-        statusCode: 400,
+    if (!config.wompi.enabled)
+      return res.status(503).json({ success: false, error: 'Online payments are not configured' })
+    const attempt = await prisma.$transaction(async (tx) => {
+      await lockShift(tx)
+      const current = await tx.order.findUniqueOrThrow({ where: { id: orderId } })
+      if (current.paymentStatus === 'paid' || current.status === 'cancelled')
+        throw Object.assign(new Error('Order no longer accepts payment'), { statusCode: 409 })
+      const existing = await tx.paymentAttempt.findFirst({
+        where: { orderId, status: 'PENDING' },
+        orderBy: { createdAt: 'desc' },
       })
-    }
-
+      return existing ?? tx.paymentAttempt.create({ data: { id: crypto.randomUUID(), orderId } })
+    })
+    const amount = cents(order.total)
+    const integrity = crypto
+      .createHash('sha256')
+      .update(`${attempt.id}${amount}COP${config.wompi.integritySecret}`)
+      .digest('hex')
+    const redirect = new URL('/pagos/respuesta', config.corsOrigin)
+    redirect.searchParams.set('order', order.id)
+    const checkout = new URL('https://checkout.wompi.co/p/')
+    checkout.search = new URLSearchParams({
+      'public-key': config.wompi.publicKey,
+      currency: 'COP',
+      'amount-in-cents': String(amount),
+      reference: attempt.id,
+      'signature:integrity': integrity,
+      'redirect-url': redirect.toString(),
+      ...(order.customerEmail ? { 'customer-data:email': order.customerEmail } : {}),
+    }).toString()
     metrics.inc('paymentsInitiated')
-    const response = await wompiFetch('/transactions', {
-      method: 'POST',
-      body: JSON.stringify({
-        amount_in_cents: amountInCents,
-        currency: 'COP',
-        reference,
-        customer_email: email,
-        ...(payment_method ? { payment_method } : {}),
-      }),
+    res.json({
+      success: true,
+      data: { payment_link: checkout.toString(), reference: attempt.id, status: 'PENDING' },
     })
-
-    const data = await response.json()
-    logger.info('wompi transaction created', {
-      reference,
-      orderId: order.id,
-      status: data?.data?.status,
-      mode: config.wompi.mode,
-    })
-    res.json({ success: true, data })
   },
 )
 
-const getTransactionSchema = z.object({
-  params: z.object({ id: z.string().trim().min(1, 'Transaction ID is required') }),
-})
-
-router.get(
-  '/transactions/:id',
-  authenticate,
-  validate(getTransactionSchema),
-  async (req: AuthRequest, res: Response) => {
-    const response = await wompiFetch(`/transactions/${req.params.id}`)
-    const data = await response.json()
-    res.json({ success: true, data })
-  },
-)
-
-router.get('/status', authenticate, requireAdmin, async (_req: AuthRequest, res: Response) => {
+router.get('/orders/:orderId', optionalAuth, async (req: AuthRequest, res: Response) => {
+  const id = z.string().cuid().parse(req.params.orderId)
+  const order = await prisma.order.findUnique({ where: { id } })
+  if (!order) return res.status(404).json({ success: false, error: 'Order not found' })
+  if (!canAccessOrder(req, order))
+    return res.status(403).json({ success: false, error: 'Order access required' })
   res.json({
     success: true,
     data: {
+      id: order.id,
+      receiptNumber: order.receiptNumber,
+      paymentStatus: order.paymentStatus,
+      total: order.total,
+    },
+  })
+})
+
+router.get('/transactions/:id', authenticate, async (req: AuthRequest, res: Response) => {
+  const id = z.string().min(1).max(200).parse(req.params.id)
+  const order = await prisma.order.findFirst({ where: { paymentId: id } })
+  if (req.user!.role !== 'admin' && (!order || !canAccessOrder(req, order)))
+    return res.status(403).json({ success: false, error: 'Transaction access denied' })
+  const transaction = await wompiTransaction(id)
+  res.json({ success: true, data: transaction })
+})
+
+router.get('/status', authenticate, requireAdmin, async (_req: AuthRequest, res: Response) => {
+  const needsReview = await prisma.paymentEvent.count({ where: { needsReview: true } })
+  res.json({
+    success: true,
+    data: {
+      enabled: config.wompi.enabled,
       mode: config.wompi.mode,
       publicKeyConfigured: Boolean(config.wompi.publicKey),
       privateKeyConfigured: Boolean(config.wompi.privateKey),
       eventsSecretConfigured: Boolean(config.wompi.eventsSecret),
+      integritySecretConfigured: Boolean(config.wompi.integritySecret),
+      needsReview,
     },
   })
 })
 
-router.get('/', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
-  const limit = Math.min(Math.max(parseInt(String(req.query.limit || '50'), 10) || 50, 1), 200)
-  const status = typeof req.query.status === 'string' ? req.query.status : undefined
+router.get('/review', authenticate, requireAdmin, async (_req: AuthRequest, res: Response) => {
+  res.json({
+    success: true,
+    data: await prisma.paymentEvent.findMany({
+      where: { needsReview: true },
+      orderBy: { processedAt: 'desc' },
+      take: 100,
+    }),
+  })
+})
 
+router.get('/', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
+  const { limit, status } = z
+    .object({
+      limit: z.coerce.number().int().min(1).max(200).default(50),
+      status: z.enum(['pending', 'paid', 'failed']).optional(),
+    })
+    .parse(req.query)
   const orders = await prisma.order.findMany({
-    where: {
-      paymentMethod: 'wompi',
-      ...(status ? { paymentStatus: status as 'pending' | 'paid' | 'failed' } : {}),
-    },
+    where: { paymentMethod: 'wompi', ...(status ? { paymentStatus: status } : {}) },
     orderBy: { createdAt: 'desc' },
     take: limit,
   })
-
   res.json({ success: true, data: orders })
 })
 
@@ -159,6 +171,7 @@ function getValueByPath(obj: Record<string, unknown>, path: string): unknown {
 }
 
 function safeEqualHex(a: string, b: string): boolean {
+  if (!/^[a-f0-9]{64}$/i.test(a) || !/^[a-f0-9]{64}$/i.test(b)) return false
   const aBuf = Buffer.from(a.toLowerCase(), 'hex')
   const bBuf = Buffer.from(b.toLowerCase(), 'hex')
   if (aBuf.length !== bBuf.length) return false
@@ -173,7 +186,8 @@ function verifyWebhookSignature(body: Record<string, unknown>, headerChecksum: s
   if (!signature || typeof signature !== 'object') return false
 
   const properties = (signature as Record<string, unknown>).properties
-  const timestamp = (signature as Record<string, unknown>).timestamp
+  const timestamp = body.timestamp
+  if (!Number.isSafeInteger(timestamp) || Number(timestamp) <= 0) return false
   if (!Array.isArray(properties)) return false
 
   const data = (body.data ?? {}) as Record<string, unknown>
@@ -191,115 +205,80 @@ function verifyWebhookSignature(body: Record<string, unknown>, headerChecksum: s
 }
 
 router.post('/webhook', async (req: AuthRequest, res: Response) => {
-  if (!config.wompi.eventsSecret) {
-    logger.warn('wompi webhook ignored: WOMPI_EVENTS_SECRET not configured')
+  if (!config.wompi.enabled || !config.wompi.eventsSecret)
     return res.status(503).json({ success: false, error: 'Webhook not configured' })
-  }
-
-  const headerChecksum =
-    typeof req.headers['x-event-checksum'] === 'string' ? req.headers['x-event-checksum'] : ''
-
   const body = (req.body ?? {}) as Record<string, unknown>
-  if (!verifyWebhookSignature(body, headerChecksum)) {
+  if (!verifyWebhookSignature(body, req.get('x-event-checksum') ?? '')) {
     metrics.inc('paymentsWebhookRejected')
-    logger.warn('wompi webhook signature verification failed', {
-      event: body.event,
-      checksum: headerChecksum,
-    })
     return res.status(401).json({ success: false, error: 'Invalid signature' })
   }
-
-  const event = String(body.event ?? '')
-  const data = (body.data ?? {}) as Record<string, unknown>
-  const transaction = (data.transaction ?? {}) as Record<string, unknown>
-  const transactionId = String(transaction.id ?? '')
-  const reference = String(transaction.reference ?? '')
-  const status = String(transaction.status ?? '').toUpperCase()
-  const amountInCents = Number(transaction.amount_in_cents)
-
-  if (event === 'transaction.updated') {
-    if (transactionId || reference) {
-      try {
-        const order = await prisma.order.findFirst({
-          where: {
-            OR: [
-              { paymentId: transactionId },
-              { paymentId: reference },
-              { receiptNumber: reference },
-            ],
-          },
-        })
-        if (order) {
-          const alreadyPaid = order.paymentStatus === 'paid'
-          if (status === 'APPROVED') {
-            if (alreadyPaid && order.paymentId === transactionId) {
-              // Idempotencia: el pago ya fue marcado como pagado con esta transacción.
-              metrics.inc('paymentsWebhookProcessed')
-              logger.info('wompi webhook ignored: already processed', {
-                transactionId,
-                orderId: order.id,
-              })
-            } else {
-              const expectedAmount = Math.round(order.total * 100)
-              if (Number.isFinite(amountInCents) && amountInCents === expectedAmount) {
-                await OrderService.updatePayment(order.id, 'paid', transactionId)
-                metrics.inc('paymentsWebhookProcessed')
-                logger.info('wompi webhook processed', {
-                  transactionId,
-                  status,
-                  orderId: order.id,
-                  receiptNumber: order.receiptNumber,
-                })
-              } else {
-                metrics.inc('paymentsAmountMismatch')
-                logger.warn('wompi webhook amount mismatch, payment rejected', {
-                  transactionId,
-                  orderId: order.id,
-                  amountInCents,
-                  expectedAmount,
-                })
-              }
-            }
-          } else if (status === 'DECLINED' || status === 'ERROR' || status === 'VOIDED') {
-            if (alreadyPaid) {
-              // Nunca degradamos una orden ya pagada.
-              logger.warn('wompi webhook ignored: order already paid', {
-                transactionId,
-                status,
-                orderId: order.id,
-              })
-            } else {
-              await OrderService.updatePayment(order.id, 'failed', transactionId)
-              metrics.inc('paymentsWebhookProcessed')
-              logger.info('wompi webhook processed', {
-                transactionId,
-                status,
-                orderId: order.id,
-                receiptNumber: order.receiptNumber,
-              })
-            }
-          } else {
-            // PENDING u otro estado no final: no modificar la orden.
-            logger.info('wompi webhook ignored: non-final status', {
-              transactionId,
-              status,
-              orderId: order.id,
-            })
-          }
-        } else {
-          logger.warn('wompi webhook: order not found for transaction', {
-            transactionId,
-            reference,
+  if (body.environment !== (config.wompi.mode === 'production' ? 'prod' : 'test'))
+    return res.status(400).json({ success: false, error: 'Incorrect payment environment' })
+  if (body.event !== 'transaction.updated') return res.json({ success: true })
+  const event = z
+    .object({
+      data: z.object({
+        transaction: z.object({ id: z.string().min(1).max(200), status: z.string() }),
+      }),
+    })
+    .parse(body)
+  const eventId = `${event.data.transaction.id}:${event.data.transaction.status}`
+  if (await prisma.paymentEvent.findUnique({ where: { id: eventId } }))
+    return res.json({ success: true })
+  // The provider lookup is authoritative for reference, amount, currency and current state.
+  // A transient provider/database failure returns 5xx so Wompi retries the event.
+  const transaction = await wompiTransaction(event.data.transaction.id)
+  await prisma.$transaction(
+    async (tx) => {
+      await lockShift(tx)
+      if (await tx.paymentEvent.findUnique({ where: { id: eventId } })) return
+      const attempt = await tx.paymentAttempt.findUnique({ where: { id: transaction.reference } })
+      const order = attempt
+        ? await tx.order.findUnique({ where: { id: attempt.orderId } })
+        : await tx.order.findFirst({
+            where: {
+              OR: [{ id: transaction.reference }, { receiptNumber: transaction.reference }],
+            },
           })
+      let reason: string | undefined
+      if (!order || order.paymentMethod !== 'wompi')
+        reason = 'Order not found or payment method mismatch'
+      else if (cents(order.total) !== transaction.amount_in_cents) {
+        reason = 'Amount mismatch'
+        metrics.inc('paymentsAmountMismatch')
+      } else if (transaction.status === 'APPROVED') {
+        if (order.paymentStatus === 'paid' && order.paymentId !== transaction.id)
+          reason = 'Duplicate approved payment requires refund review'
+        else {
+          await OrderService.applyPayment(tx, order.id, 'paid', transaction.id)
+          if (order.status === 'cancelled')
+            reason = 'Payment received for cancelled order requires refund review'
         }
-      } catch (error) {
-        logger.error('wompi webhook processing error', {
-          error: error instanceof Error ? error.message : String(error),
+      } else if (['DECLINED', 'ERROR'].includes(transaction.status)) {
+        if (order.paymentStatus !== 'paid')
+          await OrderService.applyPayment(tx, order.id, 'failed', transaction.id)
+      } else if (transaction.status === 'VOIDED') reason = 'Voided payment requires reconciliation'
+      if (attempt)
+        await tx.paymentAttempt.update({
+          where: { id: attempt.id },
+          data: { status: transaction.status, paymentId: transaction.id },
         })
-      }
-    }
-  }
-
+      await tx.paymentEvent.create({
+        data: {
+          id: eventId,
+          transactionId: transaction.id,
+          status: transaction.status,
+          needsReview: Boolean(reason),
+          reason,
+        },
+      })
+      if (reason)
+        logger.error('payment requires reconciliation', { transactionId: transaction.id, reason })
+    },
+    { maxWait: 10000, timeout: 15000 },
+  )
+  metrics.inc('paymentsWebhookProcessed')
+  eventBus.broadcast('payments.updated', { transactionId: transaction.id })
   res.json({ success: true })
 })
 

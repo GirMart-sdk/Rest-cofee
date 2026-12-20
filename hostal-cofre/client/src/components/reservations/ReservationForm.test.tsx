@@ -139,7 +139,7 @@ describe('ReservationForm', () => {
     expect(screen.getByText('Resumen de tu Reserva')).toBeInTheDocument()
     expect(screen.getByText('#2')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Enviar por WhatsApp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar reserva' }))
 
     await waitFor(() =>
       expect(apiMock.api.post).toHaveBeenCalledWith('/reservations', {
@@ -157,7 +157,9 @@ describe('ReservationForm', () => {
       '573001234567',
       expect.stringContaining('Mesa: #2 (exterior)'),
     )
-    expect(toastMock.toast.success).toHaveBeenCalledWith('¡Reserva creada y enviada por WhatsApp!')
+    expect(toastMock.toast.success).toHaveBeenCalledWith(
+      '¡Reserva registrada! El restaurante confirmará su disponibilidad.',
+    )
 
     await waitFor(() =>
       expect((screen.getByPlaceholderText('Tu nombre') as HTMLInputElement).value).toBe(''),
@@ -173,7 +175,7 @@ describe('ReservationForm', () => {
     await screen.findByText('Elige tu Mesa')
     fireEvent.click(screen.getByText('Mesa 1'))
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar Reserva' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Enviar por WhatsApp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar reserva' }))
 
     await waitFor(() =>
       expect(toastMock.toast.error).toHaveBeenCalledWith('Error al crear reserva'),

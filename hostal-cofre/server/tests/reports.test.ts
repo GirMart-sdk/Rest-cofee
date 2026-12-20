@@ -55,8 +55,11 @@ async function seedSalesData() {
     data: {
       customerName: 'Sales Test',
       customerPhone: '3001234567',
-      total: menuItem.price * 2,
+      total: Number(menuItem.price) * 2,
       paymentMethod: 'cash',
+      paymentStatus: 'paid',
+      paidAt: new Date(),
+      collectionShiftId: shift.id,
       status: 'delivered',
       orderType: 'tienda',
       receiptNumber: `HC-${Date.now()}`,

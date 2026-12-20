@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import AdminShifts from './AdminShifts'
 
 const apiMock = vi.hoisted(() => ({
@@ -209,5 +209,41 @@ describe('AdminShifts', () => {
     expect(screen.getAllByText('Domicilio').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Mesa').length).toBeGreaterThan(0)
     expect(apiMock.api.get).toHaveBeenCalledWith('/shifts/s2/summary')
+    const modal = screen.getByText('Resumen del Turno').closest('.modal-content')!
+    fireEvent.click(modal)
+    expect(screen.getByText('Resumen del Turno')).toBeInTheDocument()
+    fireEvent.click(within(modal as HTMLElement).getAllByRole('button')[0])
+    expect(screen.queryByText('Resumen del Turno')).not.toBeInTheDocument()
+  })
+  it('cancels opening and closing dialogs without mutating a shift', async () => {
+    renderPage()
+    await screen.findByText('Ana')
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Turno' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Turno' }))
+    let modal = screen.getByRole('heading', { name: 'Abrir Turno' }).closest('.modal-content')!
+    fireEvent.click(within(modal as HTMLElement).getAllByRole('button')[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    modal = screen.getByRole('heading', { name: 'Cerrar Turno' }).closest('.modal-content')!
+    fireEvent.click(within(modal as HTMLElement).getAllByRole('button')[0])
+    expect(apiMock.api.patch).not.toHaveBeenCalled()
+  })
+  it('reports an opening or summary failure', async () => {
+    apiMock.api.post.mockRejectedValue(new Error('offline'))
+    renderPage()
+    await screen.findByText('Ana')
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Turno' }))
+    fireEvent.change(screen.getByPlaceholderText('Ej: María López'), { target: { value: 'Caja' } })
+    fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: '10000' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Abrir Turno' }).at(-1)!)
+    await waitFor(() => expect(toastMock.toast.error).toHaveBeenCalledWith('Error al abrir turno'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    apiMock.api.get.mockRejectedValueOnce(new Error('offline'))
+    fireEvent.click(screen.getByRole('button', { name: 'Resumen' }))
+    await waitFor(() =>
+      expect(toastMock.toast.error).toHaveBeenCalledWith('Error al cargar el resumen del turno'),
+    )
   })
 })

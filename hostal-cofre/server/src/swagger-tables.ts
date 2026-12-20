@@ -9,15 +9,6 @@
  *       200:
  *         description: List of tables
  *
- * /api/tables/active:
- *   get:
- *     tags: [Tables]
- *     summary: List tables with active orders
- *     description: Admin only.
- *     security:
- *       - bearerAuth: []
- *
- * /api/tables:
  *   post:
  *     tags: [Tables]
  *     summary: Create a table
@@ -39,6 +30,14 @@
  *               zone:
  *                 type: string
  *                 enum: [interior, exterior, privado]
+ *
+ * /api/tables/active:
+ *   get:
+ *     tags: [Tables]
+ *     summary: List tables with active orders
+ *     description: Admin only.
+ *     security:
+ *       - bearerAuth: []
  *
  * /api/tables/{id}:
  *   put:

@@ -1,3 +1,4 @@
+import { dateSchema } from '../utils/business-time.js'
 import { Router, Response } from 'express'
 import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth.js'
 import { validate } from '../middleware/validation.js'
@@ -18,8 +19,8 @@ router.get('/current', authenticate, requireAdmin, async (_req: AuthRequest, res
 })
 
 router.get('/by-period', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
-  const { date } = req.query
-  const shifts = await ShiftService.getByPeriod(date as string)
+  const date = dateSchema.optional().parse(req.query.date)
+  const shifts = await ShiftService.getByPeriod(date)
   res.json({ success: true, data: shifts })
 })
 
@@ -37,7 +38,12 @@ const openShiftSchema = z.object({
   body: z.object({
     cashierName: z.string().trim().min(1, 'Nombre del cajero es requerido').max(100),
     shiftPeriod: z.enum(['manana', 'medio_dia', 'tarde', 'noche']),
-    openingCash: z.number().min(0, 'Efectivo inicial debe ser positivo'),
+    openingCash: z
+      .number()
+      .finite()
+      .max(999999999999)
+      .multipleOf(0.01)
+      .min(0, 'Efectivo inicial debe ser positivo'),
     notes: z.string().max(500).optional(),
   }),
 })
@@ -64,7 +70,12 @@ router.post(
 const closeShiftSchema = z.object({
   params: z.object({ id: z.string().cuid('Invalid shift ID') }),
   body: z.object({
-    closingCash: z.number().min(0, 'Efectivo final debe ser positivo'),
+    closingCash: z
+      .number()
+      .finite()
+      .max(999999999999)
+      .multipleOf(0.01)
+      .min(0, 'Efectivo final debe ser positivo'),
     notes: z.string().max(500).optional(),
   }),
 })

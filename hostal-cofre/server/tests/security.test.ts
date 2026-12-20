@@ -12,9 +12,9 @@ async function test(name: string, fn: () => Promise<void>) {
     await fn()
     passed++
     console.log(`  ✅ ${name}`)
-  } catch (err: any) {
+  } catch (err: unknown) {
     failed++
-    console.log(`  ❌ ${name}: ${err.message}`)
+    console.log(`  ❌ ${name}: ${err instanceof Error ? err.message : String(err)}`)
   }
 }
 
@@ -22,7 +22,7 @@ function assert(condition: boolean, msg: string) {
   if (!condition) throw new Error(msg)
 }
 
-async function api(method: string, path: string, body?: any, headers?: Record<string, string>) {
+async function api(method: string, path: string, body?: unknown, headers?: Record<string, string>) {
   const res = await fetch(`${BASE}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', ...headers },
@@ -70,7 +70,9 @@ async function testSecurityHeaders() {
 
   await test('Helmet Strict-Transport-Security present', async () => {
     const { headers } = await api('GET', '/api/health')
-    assert(headers['strict-transport-security']?.includes('max-age'), `HSTS missing`)
+    if ((process.env.CORS_ORIGIN || '').startsWith('https://'))
+      assert(headers['strict-transport-security']?.includes('max-age'), 'HSTS missing for HTTPS')
+    else assert(!headers['strict-transport-security'], 'HSTS should not upgrade local HTTP')
   })
 
   await test('Helmet Referrer-Policy present', async () => {
@@ -93,8 +95,9 @@ async function testSecurityHeaders() {
   })
 
   await test('CORS headers configured', async () => {
-    const { headers } = await api('OPTIONS', '/api/health')
-    assert(!!headers['access-control-allow-origin'], 'CORS origin missing')
+    const origin = process.env.CORS_ORIGIN || new URL(BASE).origin
+    const { headers } = await api('OPTIONS', '/api/health', undefined, { Origin: origin })
+    assert(headers['access-control-allow-origin'] === origin, 'CORS origin mismatch')
   })
 
   await test('X-Powered-By hidden', async () => {
@@ -177,12 +180,15 @@ async function testTokenRefresh() {
   console.log('\n🔄 CAPA 5: Token Refresh')
 
   let refreshCookie = ''
+  const credentials = { email: `refresh-${Date.now()}@test.local`, password: 'Refresh!1TestPass' }
+  const registration = await api('POST', '/api/auth/register', {
+    name: 'Refresh Test',
+    ...credentials,
+  })
+  assert(registration.status === 201, `Refresh fixture expected 201, got: ${registration.status}`)
 
   await test('Login returns accessToken + httpOnly refresh cookie', async () => {
-    const { status, data, headers } = await api('POST', '/api/auth/login', {
-      email: process.env.ADMIN_EMAIL || 'admin@hostalcofee.com',
-      password: process.env.ADMIN_PASSWORD || 'ChangeMe!2026',
-    })
+    const { status, data, headers } = await api('POST', '/api/auth/login', credentials)
     assert(status === 200, `Expected 200, got: ${status}`)
     assert(!!data?.data?.accessToken, 'Missing accessToken')
     assert(data?.data?.refreshToken === undefined, 'refreshToken should not be in the body')
@@ -217,10 +223,7 @@ async function testTokenRefresh() {
   })
 
   await test('Logout revokes refresh token', async () => {
-    const loginRes = await api('POST', '/api/auth/login', {
-      email: process.env.ADMIN_EMAIL || 'admin@hostalcofee.com',
-      password: process.env.ADMIN_PASSWORD || 'ChangeMe!2026',
-    })
+    const loginRes = await api('POST', '/api/auth/login', credentials)
     const rt = getRefreshCookie(loginRes.headers)
     const { status } = await api('POST', '/api/auth/logout', undefined, withCookie(rt))
     assert(status === 200, `Expected 200, got: ${status}`)
@@ -277,11 +280,13 @@ async function testPasswordChange() {
       email: testEmail,
       password: 'Initial!1Pass',
     })
-    const { data } = await api('POST', '/api/auth/login', {
+    const { status, data } = await api('POST', '/api/auth/login', {
       email: testEmail,
       password: 'Initial!1Pass',
     })
+    assert(status === 200, `Setup login expected 200, got: ${status}`)
     token = data?.data?.accessToken
+    assert(!!token, 'Setup login did not return an access token')
   })
 
   await test('Change password invalidates old sessions', async () => {
@@ -560,7 +565,11 @@ async function run() {
   console.log(`Target: ${BASE}`)
 
   try {
-    await api('GET', '/api/health')
+    const health = await api('GET', '/api/health')
+    assert(
+      health.status === 200 && health.data?.testInstance === true,
+      'Target must be an isolated TEST_INSTANCE=e2e server',
+    )
     console.log('🟢 Server is reachable\n')
   } catch {
     console.log('🔴 Server is NOT reachable. Aborting.')
@@ -588,4 +597,7 @@ async function run() {
   }
 }
 
-run().catch(console.error)
+run().catch((error) => {
+  console.error(error)
+  process.exitCode = 1
+})

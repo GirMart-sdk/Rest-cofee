@@ -1,3 +1,4 @@
+import { numericJson } from '../src/middleware/json.js'
 import 'express-async-errors'
 import express from 'express'
 import bcrypt from 'bcryptjs'
@@ -17,6 +18,7 @@ import prisma from '../src/db.js'
 export function createTestApp() {
   const app = express()
   app.use(express.json())
+  app.use(numericJson)
 
   return app
 }
@@ -89,7 +91,7 @@ export async function createOrder(
   } = {},
 ) {
   const menuItem = await createMenuItem()
-  const total = menuItem.price * 2
+  const total = Number(menuItem.price) * 2
   return prisma.order.create({
     data: {
       customerName: overrides.customerName || 'Test Customer',
@@ -159,6 +161,13 @@ export async function createShift(
 }
 
 export async function cleanupData() {
+  if (
+    process.env.NODE_ENV !== 'test' ||
+    !new URL(process.env.DATABASE_URL!).pathname.endsWith('_test')
+  )
+    throw new Error('Refusing to clean a non-test database')
+  await prisma.paymentEvent.deleteMany()
+  await prisma.passwordReset.deleteMany()
   await prisma.orderItem.deleteMany()
   await prisma.order.deleteMany()
   await prisma.reservation.deleteMany()

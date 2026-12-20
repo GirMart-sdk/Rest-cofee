@@ -18,7 +18,16 @@ const PAYMENT_STATUS_LABELS: Record<
 
 export default function AdminPayments() {
   const [payments, setPayments] = useState<Order[]>([])
-  const [config, setConfig] = useState<{ mode: string; publicKeyConfigured: boolean } | null>(null)
+  const [config, setConfig] = useState<{
+    mode: string
+    publicKeyConfigured: boolean
+    enabled?: boolean
+    needsReview?: number
+  } | null>(null)
+  const [checkoutLink, setCheckoutLink] = useState('')
+  const [review, setReview] = useState<
+    Array<{ id: string; transactionId: string; reason: string }>
+  >([])
   const [filter, setFilter] = useState('all')
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -42,7 +51,14 @@ export default function AdminPayments() {
     void fetchPayments()
     api
       .get('/payments/status')
-      .then((res) => setConfig(res.data.data))
+      .then((res) => {
+        setConfig(res.data.data)
+        if (res.data.data.needsReview)
+          void api
+            .get('/payments/review')
+            .then((result) => setReview(result.data.data))
+            .catch(() => toast.error('No se pudo cargar la conciliación'))
+      })
       .catch(() => {})
   }, [])
 
@@ -73,7 +89,7 @@ export default function AdminPayments() {
           {config && (
             <span className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg bg-gray-100 text-gray-600 font-semibold">
               <FiWifi size={14} />
-              {config.mode === 'prod' ? 'Producción' : 'Pruebas'}
+              {config.mode === 'production' ? 'Producción' : 'Pruebas'}
               {config.publicKeyConfigured ? (
                 <span className="text-green-600">· configurado</span>
               ) : (
@@ -104,6 +120,26 @@ export default function AdminPayments() {
         </div>
       </div>
 
+      {config?.enabled === false && (
+        <p className="mb-4 text-amber-700">
+          Los pagos en línea están desactivados hasta configurar Wompi.
+        </p>
+      )}
+      {review.length > 0 && (
+        <div role="alert" className="mb-5 rounded-xl border border-amber-400 p-4">
+          <h2 className="font-semibold">Pagos que requieren conciliación</h2>
+          {review.map((event) => (
+            <p key={event.id}>
+              {event.transactionId}: {event.reason}
+            </p>
+          ))}
+        </div>
+      )}
+      {checkoutLink && (
+        <a className="block underline mb-5" href={checkoutLink}>
+          Continuar al pago seguro
+        </a>
+      )}
       {loading ? (
         <div className="text-center py-20 text-gray-400">Cargando pagos...</div>
       ) : payments.length === 0 ? (
@@ -149,6 +185,24 @@ export default function AdminPayments() {
                         </button>
                       ) : (
                         <span className="text-xs text-gray-400">Sin ID</span>
+                      )}
+                      {order.paymentStatus !== 'paid' && config?.enabled !== false && (
+                        <button
+                          className="block text-primary underline text-xs mt-2"
+                          onClick={async () => {
+                            try {
+                              const result = await api.post('/payments/create-transaction', {
+                                orderId: order.id,
+                              })
+                              setCheckoutLink(result.data.data.payment_link || '')
+                              if (result.data.data.alreadyPaid) void fetchPayments(filter)
+                            } catch (error) {
+                              toast.error(getErrorMessage(error, 'No se pudo iniciar el pago'))
+                            }
+                          }}
+                        >
+                          Preparar cobro
+                        </button>
                       )}
                     </td>
                   </tr>

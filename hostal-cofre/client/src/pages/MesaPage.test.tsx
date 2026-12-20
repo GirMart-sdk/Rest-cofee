@@ -181,12 +181,16 @@ describe('MesaPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
 
     await waitFor(() =>
-      expect(apiMock.api.post).toHaveBeenCalledWith('/orders/table', {
-        customerName: 'Carlos',
-        items: [{ menuItemId: 'p1', quantity: 1 }],
-        paymentMethod: 'cash',
-        tableNumber: 5,
-      }),
+      expect(apiMock.api.post).toHaveBeenCalledWith(
+        '/orders/table',
+        {
+          customerName: 'Carlos',
+          items: [{ menuItemId: 'p1', quantity: 1 }],
+          paymentMethod: 'cash',
+          tableNumber: 5,
+        },
+        expect.objectContaining({ headers: { 'Idempotency-Key': expect.any(String) } }),
+      ),
     )
     expect(waMock.whatsappService.sendOrder).toHaveBeenCalledWith(
       '573001234567',

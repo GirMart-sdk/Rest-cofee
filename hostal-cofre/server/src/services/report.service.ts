@@ -1,32 +1,27 @@
+import { businessDayRange, businessDate, businessHour } from '../utils/business-time.js'
+import { money, sumMoney } from '../utils/money.js'
 import prisma from '../db.js'
-
-function getDayRange(dateStr?: string) {
-  const now = dateStr ? new Date(dateStr + 'T12:00:00') : new Date()
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
-  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999)
-  return { start, end }
-}
 
 export class ReportService {
   static async getDailyReport(date?: string) {
-    const { start, end } = getDayRange(date)
+    const { start, end } = businessDayRange(date)
 
     const orders = await prisma.order.findMany({
       where: {
-        createdAt: { gte: start, lte: end },
-        status: { not: 'cancelled' },
+        paidAt: { gte: start, lte: end },
+        paymentStatus: 'paid',
       },
       include: { items: { include: { menuItem: true } } },
     })
 
-    const totalSales = orders.reduce((sum, o) => sum + o.total, 0)
+    const totalSales = sumMoney(orders.map((order) => order.total))
     const totalOrders = orders.length
     const cashSales = orders
       .filter((o) => o.paymentMethod === 'cash')
-      .reduce((sum, o) => sum + o.total, 0)
+      .reduce((sum, o) => money(sum + Number(o.total)), 0)
     const digitalSales = orders
       .filter((o) => o.paymentMethod !== 'cash')
-      .reduce((sum, o) => sum + o.total, 0)
+      .reduce((sum, o) => money(sum + Number(o.total)), 0)
     const deliveryOrders = orders.filter((o) => o.orderType === 'domicilio').length
     const dineInOrders = orders.filter((o) => o.orderType === 'mesa').length
     const posOrders = orders.filter((o) => o.orderType === 'tienda').length
@@ -39,7 +34,7 @@ export class ReportService {
           itemCounts[key] = { name: item.menuItem?.name || 'N/A', count: 0, revenue: 0 }
         }
         itemCounts[key].count += item.quantity
-        itemCounts[key].revenue += item.price * item.quantity
+        itemCounts[key].revenue += Number(item.price) * item.quantity
       }
     }
     const topItems = Object.values(itemCounts)
@@ -48,8 +43,8 @@ export class ReportService {
 
     const hourlySales: Record<number, number> = {}
     for (const order of orders) {
-      const hour = new Date(order.createdAt).getHours()
-      hourlySales[hour] = (hourlySales[hour] || 0) + order.total
+      const hour = businessHour(order.paidAt!)
+      hourlySales[hour] = money((hourlySales[hour] || 0) + Number(order.total))
     }
 
     const shifts = await prisma.shift.findMany({
@@ -60,15 +55,15 @@ export class ReportService {
 
     const shiftsLive = await Promise.all(
       shifts.map(async (s) => {
-        const shiftOrders = orders.filter((o) => o.shiftId === s.id)
-        const totalSales = shiftOrders.reduce((sum, o) => sum + o.total, 0)
+        const shiftOrders = orders.filter((o) => o.collectionShiftId === s.id)
+        const totalSales = sumMoney(shiftOrders.map((order) => order.total))
         const totalOrders = shiftOrders.length
         const cashReceived = shiftOrders
           .filter((o) => o.paymentMethod === 'cash')
-          .reduce((sum, o) => sum + o.total, 0)
+          .reduce((sum, o) => money(sum + Number(o.total)), 0)
         const digitalTotal = shiftOrders
           .filter((o) => o.paymentMethod !== 'cash')
-          .reduce((sum, o) => sum + o.total, 0)
+          .reduce((sum, o) => money(sum + Number(o.total)), 0)
         return {
           id: s.id,
           cashier: s.cashierName,
@@ -87,7 +82,7 @@ export class ReportService {
     )
 
     return {
-      date: start.toISOString().split('T')[0],
+      date: businessDate(start),
       summary: {
         totalSales: parseFloat(totalSales.toFixed(2)),
         totalOrders,
@@ -111,25 +106,25 @@ export class ReportService {
 
   static async getWeeklySummary() {
     const now = new Date()
-    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+    const weekAgo = new Date(businessDayRange().start.getTime() - 6 * 24 * 60 * 60 * 1000)
 
     const orders = await prisma.order.findMany({
       where: {
-        createdAt: { gte: weekAgo, lte: now },
-        status: { not: 'cancelled' },
+        paidAt: { gte: weekAgo, lte: now },
+        paymentStatus: 'paid',
       },
     })
 
     const dailyData: Record<string, { sales: number; count: number }> = {}
     for (const order of orders) {
-      const day = new Date(order.createdAt).toISOString().split('T')[0]
+      const day = businessDate(order.paidAt!)
       if (!dailyData[day]) dailyData[day] = { sales: 0, count: 0 }
-      dailyData[day].sales += order.total
+      dailyData[day].sales = money(dailyData[day].sales + Number(order.total))
       dailyData[day].count += 1
     }
 
     return {
-      totalSales: orders.reduce((sum, o) => sum + o.total, 0),
+      totalSales: sumMoney(orders.map((order) => order.total)),
       totalOrders: orders.length,
       dailyBreakdown: Object.entries(dailyData)
         .map(([date, data]) => ({

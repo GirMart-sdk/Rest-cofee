@@ -57,7 +57,6 @@ export default function AdminReports() {
 
   useEffect(() => {
     fetchWeekly()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (

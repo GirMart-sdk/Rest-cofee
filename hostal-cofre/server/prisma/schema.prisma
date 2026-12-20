@@ -64,7 +64,7 @@ model MenuItem {
   id          String   @id @default(cuid())
   name        String
   description String
-  price       Float
+  price       Decimal @db.Decimal(14, 2)
   category    Category
   image       String?
   available   Boolean  @default(true)
@@ -90,21 +90,26 @@ model Order {
   customerName   String
   customerPhone  String
   customerEmail  String?
-  total          Float
+  total          Decimal @db.Decimal(14, 2)
   status         OrderStatus    @default(pending)
   paymentMethod  PaymentMethod
   paymentStatus  PaymentStatus  @default(pending)
-  paymentId      String?
+  paymentId      String? @unique
+  idempotencyKey String? @unique
+  requestHash    String?
+  paidAt         DateTime?
+  collectionShiftId String?
   items          OrderItem[]
+  paymentAttempts PaymentAttempt[]
   
   orderType      OrderType      @default(tienda)
   tableId        String?
   table          Table?         @relation(fields: [tableId], references: [id], onDelete: SetNull)
   address        String?
   deliveryZone   DeliveryZone?
-  deliveryFee    Float          @default(0)
+  deliveryFee    Decimal @db.Decimal(14, 2)          @default(0)
   deliveryNotes  String?
-  receiptNumber  String?
+  receiptNumber  String? @unique
   
   shiftId        String?
   shift          Shift?         @relation(fields: [shiftId], references: [id], onDelete: SetNull)
@@ -118,6 +123,8 @@ model Order {
   @@index([status])
   @@index([orderType])
   @@index([createdAt])
+  @@index([paidAt])
+  @@index([collectionShiftId])
 }
 
 enum OrderStatus {
@@ -161,7 +168,7 @@ model OrderItem {
   menuItemId String
   menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Restrict)
   quantity   Int
-  price      Float
+  price      Decimal @db.Decimal(14, 2)
 
   @@index([orderId])
   @@index([menuItemId])
@@ -215,12 +222,12 @@ model Shift {
   user         User      @relation(fields: [userId], references: [id], onDelete: Restrict)
   cashierName  String
   shiftPeriod  ShiftPeriod
-  openingCash  Float
-  closingCash  Float?
-  totalSales   Float     @default(0)
+  openingCash  Decimal @db.Decimal(14, 2)
+  closingCash  Decimal? @db.Decimal(14, 2)
+  totalSales   Decimal @db.Decimal(14, 2)     @default(0)
   totalOrders  Int       @default(0)
-  cashReceived Float     @default(0)
-  digitalTotal Float     @default(0)
+  cashReceived Decimal @db.Decimal(14, 2)     @default(0)
+  digitalTotal Decimal @db.Decimal(14, 2)     @default(0)
   notes        String?
   status       ShiftStatus @default(open)
   openedAt     DateTime  @default(now())
@@ -257,4 +264,34 @@ model AuditLog {
   @@index([resource, createdAt])
   @@index([userId, createdAt])
   @@index([action, createdAt])
+}
+
+model PaymentEvent {
+  id String @id
+  transactionId String
+  status String
+  processedAt DateTime @default(now())
+  needsReview Boolean @default(false)
+  reason String?
+  @@index([transactionId])
+}
+
+model PasswordReset {
+  id String @id @default(cuid())
+  tokenHash String @unique
+  userId String
+  expiresAt DateTime
+  usedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId])
+}
+
+model PaymentAttempt {
+  id String @id
+  orderId String
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status String @default("PENDING")
+  paymentId String? @unique
+  createdAt DateTime @default(now())
+  @@index([orderId])
 }

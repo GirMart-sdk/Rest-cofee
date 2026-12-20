@@ -105,7 +105,11 @@ describe('api client', () => {
       config: originalConfig,
     })
 
-    expect(mock.mockRefreshPost).toHaveBeenCalledWith('/api/auth/refresh')
+    expect(mock.mockRefreshPost).toHaveBeenCalledWith(
+      '/api/auth/refresh',
+      {},
+      { withCredentials: true },
+    )
     expect(getAccessToken()).toBe('new-token')
     expect(mock.apiCallable).toHaveBeenCalledWith(expect.objectContaining({ url: '/api/menu' }))
   })
@@ -207,7 +211,11 @@ describe('api client', () => {
     const ok = await refreshTokens()
 
     expect(ok).toBe(true)
-    expect(mock.mockRefreshPost).toHaveBeenCalledWith('/api/auth/refresh')
+    expect(mock.mockRefreshPost).toHaveBeenCalledWith(
+      '/api/auth/refresh',
+      {},
+      { withCredentials: true },
+    )
     expect(getAccessToken()).toBe('new-token')
   })
 
@@ -225,7 +233,11 @@ describe('api client', () => {
     mock.mockRefreshPost.mockResolvedValue({ data: { data: {} } })
     const ok = await refreshTokens()
     expect(ok).toBe(false)
-    expect(mock.mockRefreshPost).toHaveBeenCalledWith('/api/auth/refresh')
+    expect(mock.mockRefreshPost).toHaveBeenCalledWith(
+      '/api/auth/refresh',
+      {},
+      { withCredentials: true },
+    )
   })
 
   it('whatsappService opens a WhatsApp chat for orders', () => {
@@ -238,5 +250,63 @@ describe('api client', () => {
     const openSpy = vi.spyOn(window, 'open').mockReturnValue(null)
     whatsappService.sendReservation('573001234567', 'Reserva confirmada')
     expect(openSpy).toHaveBeenCalledWith(expect.stringContaining('wa.me/573001234567'), '_blank')
+  })
+  it('does not redirect an anonymous request or retry a missing config', async () => {
+    await expect(
+      mock.state.onRejected!({
+        response: { status: 401 },
+        config: { url: '/payments/create-transaction', headers: {} },
+      }),
+    ).rejects.toBeDefined()
+    await expect(mock.state.onRejected!({ response: { status: 401 } })).rejects.toBeDefined()
+    expect(mock.mockRefreshPost).not.toHaveBeenCalled()
+    expect(location.href).toBe('')
+  })
+  it('shares one refresh request and never restores a logged-out session', async () => {
+    let resolve!: (value: unknown) => void
+    mock.mockRefreshPost.mockReturnValueOnce(
+      new Promise((done) => {
+        resolve = done
+      }),
+    )
+    const first = refreshTokens()
+    const second = refreshTokens()
+    expect(mock.mockRefreshPost).toHaveBeenCalledTimes(1)
+    clearTokens()
+    resolve({ data: { data: { accessToken: 'stale-token' } } })
+    expect(await first).toBe(false)
+    expect(await second).toBe(false)
+    expect(getAccessToken()).toBeNull()
+  })
+  it('preserves a newer login while an older refresh completes or fails', async () => {
+    let resolve!: (value: unknown) => void
+    mock.mockRefreshPost.mockReturnValueOnce(
+      new Promise((done) => {
+        resolve = done
+      }),
+    )
+    const pending = refreshTokens()
+    setAccessToken('new-session')
+    resolve({ data: { data: { accessToken: 'old-session' } } })
+    expect(await pending).toBe(true)
+    expect(getAccessToken()).toBe('new-session')
+    let reject!: (error: Error) => void
+    mock.mockRefreshPost.mockReturnValueOnce(
+      new Promise((_done, fail) => {
+        reject = fail
+      }),
+    )
+    const failing = refreshTokens()
+    setAccessToken('latest-session')
+    reject(new Error('offline'))
+    expect(await failing).toBe(false)
+    expect(getAccessToken()).toBe('latest-session')
+  })
+  it('does not open WhatsApp without a valid destination', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    expect(whatsappService.sendOrder('', 'test')).toBe(false)
+    expect(whatsappService.sendReservation('invalid', 'test')).toBe(false)
+    expect(open).not.toHaveBeenCalled()
+    open.mockRestore()
   })
 })

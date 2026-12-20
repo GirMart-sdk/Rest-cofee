@@ -56,6 +56,9 @@ export default function SecurityQuestionSetup() {
         <p className="text-green-600 text-sm">
           Ahora puedes recuperar tu contraseña usando tu pregunta de seguridad.
         </p>
+        <button className="mt-4 underline" onClick={() => setSaved(false)}>
+          Cambiar pregunta
+        </button>
       </motion.div>
     )
   }

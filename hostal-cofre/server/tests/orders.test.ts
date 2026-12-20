@@ -173,7 +173,7 @@ describe('GET /api/orders', () => {
     expect(res.body.pagination.limit).toBe(100)
   })
 
-  it('should only return orders belonging to the non-admin user (by user or email)', async () => {
+  it('should only return orders belonging to the non-admin user (only verified user ownership)', async () => {
     const me = await createUser('client')
     const other = await createUser('client')
     const myToken = generateToken(me.user)
@@ -181,6 +181,7 @@ describe('GET /api/orders', () => {
 
     await request(app)
       .post('/api/orders')
+      .set('Authorization', `Bearer ${myToken}`)
       .send({
         customerName: 'Mine by id',
         customerPhone: '3001234567',
@@ -209,9 +210,9 @@ describe('GET /api/orders', () => {
 
     const res = await request(app).get('/api/orders').set('Authorization', `Bearer ${myToken}`)
     expect(res.status).toBe(200)
-    expect(res.body.pagination.total).toBe(2)
-    const names = res.body.data.map((o: any) => o.customerName).sort()
-    expect(names).toEqual(['Mine by email', 'Mine by id'])
+    expect(res.body.pagination.total).toBe(1)
+    const names = res.body.data.map((o: { customerName: string }) => o.customerName).sort()
+    expect(names).toEqual(['Mine by id'])
   })
 })
 

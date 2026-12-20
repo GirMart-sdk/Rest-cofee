@@ -173,6 +173,7 @@ describe('AdminPOS', () => {
           orderType: 'tienda',
           customerName: 'Cliente',
         }),
+        expect.objectContaining({ headers: { 'Idempotency-Key': expect.any(String) } }),
       ),
     )
 
@@ -217,6 +218,7 @@ describe('AdminPOS', () => {
 
     addProduct('Pizza Margarita')
     fireEvent.click(screen.getByRole('button', { name: 'Cobrar' }))
+    fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: '30000' } })
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar Cobro' }))
 
     await waitFor(() =>
@@ -235,5 +237,42 @@ describe('AdminPOS', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(screen.queryByPlaceholderText('Cliente')).not.toBeInTheDocument()
     expect(screen.getByText('Items: 1')).toBeInTheDocument()
+  })
+  it.each(['link', 'unavailable', 'pending'])(
+    'preserves the unpaid Wompi receipt when checkout is %s',
+    async (mode) => {
+      apiMock.api.post.mockResolvedValueOnce({
+        data: {
+          data: { id: 'order-wompi', orderToken: 'grant', total: 28000, paymentMethod: 'wompi' },
+        },
+      })
+      if (mode === 'unavailable') apiMock.api.post.mockRejectedValueOnce(new Error('offline'))
+      else
+        apiMock.api.post.mockResolvedValueOnce({
+          data: { data: mode === 'link' ? { payment_link: 'https://checkout.wompi.co/p/' } : {} },
+        })
+      renderPage()
+      await screen.findByText('Pizza Margarita')
+      addProduct('Pizza Margarita')
+      fireEvent.click(screen.getByRole('button', { name: 'Cobrar' }))
+      fireEvent.click(screen.getByRole('button', { name: /Tarjeta\/PSE/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmar Cobro' }))
+      expect(await screen.findByText(/Pago pendiente/)).toBeInTheDocument()
+      if (mode === 'link')
+        expect(screen.getByRole('link', { name: 'Continuar al pago seguro' })).toHaveAttribute(
+          'href',
+          'https://checkout.wompi.co/p/',
+        )
+      const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+      fireEvent.click(screen.getByRole('button', { name: mode === 'link' ? 'Imprimir' : 'Cerrar' }))
+      if (mode === 'link') expect(print).toHaveBeenCalled()
+      expect(screen.queryByText('TOTAL')).not.toBeInTheDocument()
+      print.mockRestore()
+    },
+  )
+  it('reports menu loading failure', async () => {
+    apiMock.api.get.mockRejectedValue(new Error('offline'))
+    renderPage()
+    await waitFor(() => expect(toastMock.toast.error).toHaveBeenCalled())
   })
 })

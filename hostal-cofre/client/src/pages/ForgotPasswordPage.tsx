@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { api } from '../services/api'
 import { Input, Button } from '../components/ui'
 import toast from 'react-hot-toast'
+import { getErrorMessage } from '../utils/errors'
 
 type Step = 'email' | 'question' | 'reset'
 
@@ -18,6 +19,23 @@ export default function ForgotPasswordPage() {
   const [resetToken, setResetToken] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [loading, setLoading] = useState(false)
+
+  const requestEmail = async () => {
+    setLoading(true)
+    try {
+      await api.post('/auth/forgot-password', { email })
+      toast.success('Si el correo existe, recibirás un enlace para recuperar tu contraseña.')
+    } catch (error) {
+      toast.error(
+        getErrorMessage(
+          error,
+          'La recuperación por correo no está disponible. Contacta al administrador.',
+        ),
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -94,6 +112,14 @@ export default function ForgotPasswordPage() {
               <Button type="submit" size="lg" className="w-full" disabled={loading}>
                 {loading ? t('forgotPassword.verifying') : t('forgotPassword.searchQuestion')}
               </Button>
+              <button
+                type="button"
+                disabled={loading || !email}
+                className="block w-full underline text-primary"
+                onClick={() => void requestEmail()}
+              >
+                Recibir enlace por correo
+              </button>
             </form>
           )}
 

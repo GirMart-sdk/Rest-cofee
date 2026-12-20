@@ -1,9 +1,11 @@
+import { subscribeOrders, type SseEvent } from '../../services/events'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import AdminDashboard from './AdminDashboard'
 
 const apiMock = vi.hoisted(() => ({
+  getAccessToken: vi.fn(() => null),
   api: {
     get: vi.fn(),
     post: vi.fn(),
@@ -14,6 +16,7 @@ const apiMock = vi.hoisted(() => ({
 }))
 
 vi.mock('../../services/api', () => apiMock)
+vi.mock('../../services/events', () => ({ subscribeOrders: vi.fn(() => () => {}) }))
 
 const toastMock = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -81,7 +84,7 @@ describe('AdminDashboard', () => {
     renderPage()
     expect(await screen.findByText('Panel de Administración')).toBeInTheDocument()
     expect(screen.getByText('Ventas Hoy')).toBeInTheDocument()
-    expect(screen.getByText('Pedidos Hoy')).toBeInTheDocument()
+    expect(screen.getByText('Pedidos cobrados hoy')).toBeInTheDocument()
     expect(screen.getByText('Ventas Semana')).toBeInTheDocument()
     expect(screen.getByText('Punto de Venta')).toBeInTheDocument()
     expect(screen.getByText('Pedidos')).toBeInTheDocument()
@@ -89,13 +92,14 @@ describe('AdminDashboard', () => {
     expect(screen.getByText('Menú')).toBeInTheDocument()
     expect(screen.getByText('Turnos')).toBeInTheDocument()
     expect(screen.getByText('Reportes')).toBeInTheDocument()
-    expect(screen.getAllByText('Reservas').length).toBeGreaterThanOrEqual(2)
+    expect(await screen.findByText('Reservas activas')).toBeInTheDocument()
   })
 
   it('counts only non-cancelled reservations', async () => {
     apiMock.api.get.mockImplementation((url?: string) => {
       if (url === '/reports/daily') return Promise.resolve(dailyReport)
       if (url === '/reports/weekly') return Promise.resolve(weeklyReport)
+      if (url !== '/reservations') return mockGet(url)
       return Promise.resolve({
         data: {
           data: [
@@ -109,17 +113,17 @@ describe('AdminDashboard', () => {
     renderPage()
 
     await waitFor(() => expect(apiMock.api.get).toHaveBeenCalledWith('/reservations'))
-    expect(screen.getAllByText('Reservas').length).toBeGreaterThanOrEqual(2)
+    expect(await screen.findByText('Reservas activas')).toBeInTheDocument()
   })
 
   it('renders the server health and metrics section', async () => {
     renderPage()
     expect(await screen.findByText('Estado del Servidor')).toBeInTheDocument()
     expect(screen.getByText('Saludable')).toBeInTheDocument()
-    expect(screen.getByText('Tiempo activo')).toBeInTheDocument()
+    expect(screen.getByText('Tiempo activo:')).toBeInTheDocument()
     expect(screen.getByText('1h 1m')).toBeInTheDocument()
-    expect(screen.getByText('Peticiones')).toBeInTheDocument()
-    expect(screen.getByText('Logins (exitosos/fallidos)')).toBeInTheDocument()
+    expect(screen.getByText('Peticiones:')).toBeInTheDocument()
+    expect(screen.getByText(/Logins \(exitosos\/fallidos\)/)).toBeInTheDocument()
   })
 
   it('shows an error toast when the stats fail to load', async () => {
@@ -130,5 +134,24 @@ describe('AdminDashboard', () => {
       expect(toastMock.toast.error).toHaveBeenCalledWith('Error al cargar estadísticas'),
     )
     expect(screen.getByText('Panel de Administración')).toBeInTheDocument()
+  })
+  it('refetches confirmed totals for live changes and ignores unrelated messages', async () => {
+    let notify!: (event: SseEvent) => void
+    vi.mocked(subscribeOrders).mockImplementation((handler) => {
+      notify = handler
+      return () => {}
+    })
+    renderPage()
+    await screen.findByText('$500.000')
+    await act(async () => {
+      notify({ action: 'hello', data: {} })
+      notify({ action: 'order.created', data: {} })
+      notify({ action: 'payments.updated', data: {} })
+      notify({ action: 'order.updated', data: {} })
+    })
+    expect(apiMock.api.get.mock.calls.filter((call) => call[0] === '/reports/daily')).toHaveLength(
+      4,
+    )
+    expect(screen.getByText('$500.000')).toBeInTheDocument()
   })
 })

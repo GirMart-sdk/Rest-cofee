@@ -7,7 +7,9 @@ interface WhatsAppTextMessage {
   text: string
 }
 
-const GRAPH_API_VERSION = 'v19.0'
+function graphVersion() {
+  return process.env.WHATSAPP_API_VERSION || config.whatsapp.apiVersion
+}
 
 function getCredentials(): { apiToken: string; phoneNumberId: string } {
   return {
@@ -18,7 +20,7 @@ function getCredentials(): { apiToken: string; phoneNumberId: string } {
 
 export function isWhatsAppApiEnabled(): boolean {
   const { apiToken, phoneNumberId } = getCredentials()
-  return Boolean(apiToken && phoneNumberId)
+  return Boolean(apiToken && phoneNumberId && /^v\d+\.0$/.test(graphVersion()))
 }
 
 function formatPhone(phone: string): string {
@@ -27,9 +29,10 @@ function formatPhone(phone: string): string {
 
 async function sendViaApi(message: WhatsAppTextMessage): Promise<{ ok: boolean }> {
   const { apiToken, phoneNumberId } = getCredentials()
-  const url = `https://graph.facebook.com/${GRAPH_API_VERSION}/${phoneNumberId}/messages`
+  const url = `https://graph.facebook.com/${graphVersion()}/${phoneNumberId}/messages`
   const response = await fetch(url, {
     method: 'POST',
+    signal: AbortSignal.timeout(10000),
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiToken}`,

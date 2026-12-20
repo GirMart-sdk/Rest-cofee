@@ -6,6 +6,10 @@ import AdminLayout from './components/layout/AdminLayout'
 import HomePage from './pages/HomePage'
 import ProtectedRoute from './components/layout/ProtectedRoute'
 
+const PaymentReturnPage = lazy(() => import('./pages/PaymentReturnPage'))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
+const LegalPage = lazy(() => import('./pages/LegalPage'))
+
 const MenuPage = lazy(() => import('./pages/MenuPage'))
 const ReservationsPage = lazy(() => import('./pages/ReservationsPage'))
 const CartPage = lazy(() => import('./pages/CartPage'))
@@ -50,6 +54,10 @@ export default function App() {
 
           <Route element={<Layout />}>
             <Route path="/" element={<HomePage />} />
+            <Route path="/pagos/respuesta" element={<PaymentReturnPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/privacidad" element={<LegalPage />} />
+            <Route path="/terminos" element={<LegalPage />} />
             <Route path="/menu" element={<MenuPage />} />
             <Route path="/reservas" element={<ReservationsPage />} />
             <Route path="/carrito" element={<CartPage />} />

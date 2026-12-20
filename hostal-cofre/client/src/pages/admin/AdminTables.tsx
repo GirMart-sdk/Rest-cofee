@@ -358,7 +358,10 @@ export default function AdminTables() {
                     </div>
                     <div className="text-xs text-gray-500 mt-1">
                       {order.items
-                        .map((i: any) => `${i.quantity}x ${i.menuItem?.name || 'Item'}`)
+                        .map(
+                          (i: { quantity: number; menuItem?: { name: string } }) =>
+                            `${i.quantity}x ${i.menuItem?.name || 'Item'}`,
+                        )
                         .join(', ')}
                     </div>
                   </div>

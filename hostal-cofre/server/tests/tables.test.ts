@@ -73,7 +73,7 @@ describe('GET /api/tables', () => {
     const res = await request(app).get('/api/tables')
     expect(res.status).toBe(200)
     expect(Array.isArray(res.body.data)).toBe(true)
-    const entry = res.body.data.find((t: any) => t.id === table.id)
+    const entry = res.body.data.find((t: { number: number }) => t.id === table.id)
     expect(entry).toBeDefined()
     expect(entry).not.toHaveProperty('reservations')
     expect(entry.orders).toHaveLength(1)

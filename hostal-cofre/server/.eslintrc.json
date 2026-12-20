@@ -20,7 +20,16 @@
     "@typescript-eslint/no-explicit-any": "warn",
     "no-console": ["error", { "allow": ["warn", "error"] }]
   },
-  "ignorePatterns": ["dist/", "node_modules/", "coverage/"],
+  "ignorePatterns": [
+    "dist/",
+    "node_modules/",
+    "coverage/",
+    "check-users.ts",
+    "clear-lockout.ts",
+    "fix-all-migrations.ts",
+    "fix-migration.cjs",
+    "test-functional.ts"
+  ],
   "overrides": [
     {
       "files": ["src/utils/logger.ts", "src/utils/seed.ts"],

@@ -4,11 +4,19 @@ import { Prisma } from '@prisma/client'
 import { logger } from '../utils/logger.js'
 import { config } from '../config/index.js'
 
-export function errorHandler(err: any, _req: Request, res: Response, _next: NextFunction) {
-  if (err instanceof ZodError) {
-    logger.warn('validation error', { errors: err.errors })
-    return res.status(400).json({ success: false, errors: err.errors })
+type HttpError = Error & { type?: string; status?: number; statusCode?: number; details?: unknown }
+
+export function errorHandler(error: unknown, _req: Request, res: Response, _next: NextFunction) {
+  if (error instanceof ZodError) {
+    logger.warn('validation error', { errors: error.issues })
+    return res.status(400).json({ success: false, errors: error.issues })
   }
+  const err = (
+    error instanceof Error ? error : Object.assign(new Error('Unexpected error'), error)
+  ) as HttpError
+
+  if (err.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400))
+    return res.status(400).json({ success: false, error: 'Invalid JSON body.' })
 
   if (err.type === 'entity.too.large' || err.status === 413) {
     logger.warn('request body too large')
@@ -16,7 +24,9 @@ export function errorHandler(err: any, _req: Request, res: Response, _next: Next
   }
 
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
-    logger.warn('database error', { code: err.code, message: err.message })
+    logger.warn('database error', { code: err.code })
+    if (err.code === 'P2034')
+      return res.status(409).json({ success: false, error: 'Concurrent update. Please retry.' })
     if (err.code === 'P2002') {
       return res
         .status(409)
@@ -31,24 +41,25 @@ export function errorHandler(err: any, _req: Request, res: Response, _next: Next
   }
 
   if (err instanceof Prisma.PrismaClientValidationError) {
-    logger.warn('database validation error', { message: err.message })
+    logger.warn('database validation error')
     return res.status(400).json({ success: false, error: 'Invalid data provided.' })
   }
 
-  if (err.statusCode) {
+  const httpError = err as HttpError
+  if (httpError.statusCode) {
     // Los detalles van solo al log del servidor, nunca al cliente.
     logger.warn('request error', {
-      statusCode: err.statusCode,
+      statusCode: httpError.statusCode,
       message: err.message,
-      details: err.details,
+      details: httpError.details,
     })
     // En producción, mensajes de 5xx nunca se exponen al cliente.
-    const isServerError = err.statusCode >= 500
+    const isServerError = httpError.statusCode >= 500
     const safeMessage =
       isServerError && config.nodeEnv === 'production'
         ? 'An unexpected error occurred on the server.'
         : err.message
-    return res.status(err.statusCode).json({ success: false, error: safeMessage })
+    return res.status(httpError.statusCode).json({ success: false, error: safeMessage })
   }
 
   logger.error('unhandled error', {

@@ -10,7 +10,9 @@
 
 param(
     [Parameter(Mandatory=$true)]
-    [string]$BackupFile
+    [string]$BackupFile,
+    [string]$EnvFile = "",
+    [string]$ConfirmDatabase = ""
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,6 +21,7 @@ $ProgressPreference = 'SilentlyContinue'
 $DeployDir = $PSScriptRoot
 $ProjectRoot = Split-Path $DeployDir -Parent
 $ServerEnv = Join-Path $ProjectRoot "hostal-cofre/server/.env"
+if ($EnvFile) { $ServerEnv = $EnvFile }
 $LogsDir = Join-Path $ProjectRoot "logs"
 $LogFile = Join-Path $LogsDir "backup.log"
 
@@ -61,7 +64,7 @@ function Parse-DatabaseUrl {
         throw "DATABASE_URL no valida (debe comenzar con postgresql:// o postgres://)."
     }
 
-    $at = $rest.IndexOf('@')
+    $at = $rest.LastIndexOf('@')
     if ($at -ge 0) {
         $userinfo = $rest.Substring(0, $at)
         $hostportdb = $rest.Substring($at + 1)
@@ -141,22 +144,32 @@ try {
     }
     $db = Parse-DatabaseUrl -Url $dbUrl
 
+    if (Test-Path -LiteralPath ($BackupFile + '.sha256')) {
+        $expectedHash = (Get-Content -LiteralPath ($BackupFile + '.sha256') -Raw).Trim()
+        if ((Get-FileHash -LiteralPath $BackupFile -Algorithm SHA256).Hash -ne $expectedHash) { throw 'El respaldo no coincide con su suma de verificacion.' }
+    }
+    & pg_restore --list $BackupFile | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'El respaldo no es valido.' }
     Write-Host "ADVERTENCIA: Esta operacion reemplazara TODOS los datos actuales" -ForegroundColor Yellow
     Write-Host "  de la base de datos '$($db.Db)' en $($db.Host):$($db.Port)" -ForegroundColor Yellow
     Write-Host "  por el contenido de:" -ForegroundColor Yellow
     Write-Host "  $BackupFile" -ForegroundColor Cyan
     Write-Host ""
-    $confirm = Read-Host "Escribe RESTAURAR para continuar (cualquier otra cosa cancela)"
+    if ($ConfirmDatabase) {
+        if ($ConfirmDatabase -ne $db.Db) { throw 'La base confirmada no coincide con el destino.' }
+        $confirm = 'RESTAURAR'
+    } else { $confirm = Read-Host "Escribe RESTAURAR para continuar (cualquier otra cosa cancela)" }
     if ($confirm -ne 'RESTAURAR') {
         Write-Host "Operacion cancelada. No se modifico nada."
         exit 1
     }
 
     Write-Host "Restaurando backup..."
+    $previousPgPassword = $env:PGPASSWORD
     $env:PGPASSWORD = $db.Password
-    & pg_restore -w -h $db.Host -p $db.Port -U $db.User -d $db.Db --clean --if-exists -Fc $BackupFile
+    & pg_restore -w -h $db.Host -p $db.Port -U $db.User -d $db.Db --single-transaction --exit-on-error --no-owner --no-privileges --clean --if-exists -Fc $BackupFile
     $restoreCode = $LASTEXITCODE
-    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+    if ($null -eq $previousPgPassword) { Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue } else { $env:PGPASSWORD = $previousPgPassword }
 
     if ($restoreCode -ne 0) {
         Write-BackupLog "ERROR: pg_restore fallo con codigo $restoreCode (bd=$($db.Db), backup=$BackupFile)"
@@ -169,7 +182,7 @@ try {
     Write-BackupLog "OK: restaurado $BackupFile en $($db.Db)"
     exit 0
 } catch {
-    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+    if ($null -eq $previousPgPassword) { Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue } else { $env:PGPASSWORD = $previousPgPassword }
     Write-BackupLog "ERROR: $($_.Exception.Message)"
     Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
     exit 1

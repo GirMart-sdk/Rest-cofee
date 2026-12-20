@@ -172,14 +172,17 @@ describe('CartDrawer', () => {
           deliveryNotes: 'Casa verde',
           paymentMethod: 'nequi',
         }),
+        expect.objectContaining({ headers: { 'Idempotency-Key': expect.any(String) } }),
       ),
     )
     expect(mocks.whatsappService.sendOrder).toHaveBeenCalledWith(
       '573001234567',
       expect.stringContaining('Total'),
     )
-    expect(mocks.toast.success).toHaveBeenCalledWith('Pedido registrado y enviado por WhatsApp')
-    expect(screen.getByText('Tu carrito está vacío')).toBeInTheDocument()
+    expect(mocks.toast.success).toHaveBeenCalledWith(
+      'Pedido registrado. Confirma el mensaje en WhatsApp si se abrió la aplicación.',
+    )
+    expect(screen.getByText('Pedido registrado')).toBeInTheDocument()
   })
 
   it('completes a tienda order without a delivery zone', async () => {
@@ -201,6 +204,7 @@ describe('CartDrawer', () => {
         expect.objectContaining({
           orderType: 'tienda',
         }),
+        expect.objectContaining({ headers: { 'Idempotency-Key': expect.any(String) } }),
       ),
     )
     expect(mocks.whatsappService.sendOrder).toHaveBeenCalled()
@@ -227,13 +231,17 @@ describe('CartDrawer', () => {
     fireEvent.click(screen.getByRole('button', { name: /Enviar Pedido/ }))
 
     await waitFor(() =>
-      expect(mocks.api.post).toHaveBeenCalledWith('/payments/create-transaction', {
-        orderId: 'order-1',
-      }),
+      expect(mocks.api.post).toHaveBeenCalledWith(
+        '/payments/create-transaction',
+        {
+          orderId: 'order-1',
+        },
+        expect.objectContaining({ headers: { 'X-Order-Token': '' } }),
+      ),
     )
-    expect(openSpy).toHaveBeenCalledWith('https://checkout.wompi.co/p/abc', '_blank')
-    expect(mocks.toast.success).toHaveBeenCalledWith(
-      'Pago iniciado con Wompi. Completa el pago en la nueva ventana.',
+    expect(await screen.findByRole('link', { name: 'Continuar al pago seguro' })).toHaveAttribute(
+      'href',
+      'https://checkout.wompi.co/p/abc',
     )
     openSpy.mockRestore()
   })
@@ -257,6 +265,7 @@ describe('CartDrawer', () => {
       expect(mocks.api.post).toHaveBeenCalledWith(
         '/orders',
         expect.objectContaining({ orderType: 'mesa', tableId: 't1' }),
+        expect.objectContaining({ headers: { 'Idempotency-Key': expect.any(String) } }),
       ),
     )
     expect(mocks.whatsappService.sendOrder).not.toHaveBeenCalled()
@@ -324,4 +333,35 @@ describe('CartDrawer', () => {
 
     await waitFor(() => expect(mocks.toast.error).toHaveBeenCalledWith('Error al registrar pedido'))
   })
+  it.each(['failed', 'pending', 'paid'])(
+    'keeps a guest order accessible when Wompi is %s',
+    async (mode) => {
+      mocks.useAuth.user = { name: 'Cliente invitado' }
+      seedCart()
+      await goToDetails('Recoger en tienda')
+      fireEvent.change(screen.getByPlaceholderText('Teléfono *'), {
+        target: { value: '3001234567' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+      await screen.findByText('Método de Pago')
+      mocks.api.post.mockResolvedValueOnce({
+        data: { data: { id: 'guest-order', orderToken: 'guest-grant' } },
+      })
+      if (mode === 'failed') mocks.api.post.mockRejectedValueOnce(new Error('offline'))
+      else
+        mocks.api.post.mockResolvedValueOnce({
+          data: { data: mode === 'paid' ? { alreadyPaid: true } : {} },
+        })
+      fireEvent.click(screen.getByRole('button', { name: /Wompi/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Enviar Pedido/ }))
+      expect(
+        await screen.findByRole('link', { name: 'Consultar estado del pago' }),
+      ).toHaveAttribute('href', '/pagos/respuesta?order=guest-order')
+      expect(sessionStorage.getItem('order-token:guest-order')).toBe('guest-grant')
+      expect(mocks.api.post.mock.calls.filter((call) => call[0] === '/orders')).toHaveLength(1)
+      if (mode !== 'paid') expect(screen.getByText(/El pago sigue pendiente/)).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Volver al menú' }))
+      expect(screen.getByText('Tu carrito está vacío')).toBeInTheDocument()
+    },
+  )
 })

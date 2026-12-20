@@ -1,3 +1,4 @@
+import { emailEnabled, sendPasswordReset } from '../services/email.service.js'
 import { Router, Request, Response } from 'express'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
@@ -8,7 +9,6 @@ import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth.js'
 import { checkLockout, recordLoginAttempt } from '../middleware/lockout.js'
 import { revokeRefreshToken, revokeAllUserTokens } from '../middleware/tokenBlacklist.js'
 import { metrics } from '../utils/metrics.js'
-import { logger } from '../utils/logger.js'
 import { hashToken, generateRefreshTokenValue } from '../utils/tokens.js'
 import { makeLimiter } from '../utils/rateLimit.js'
 import { getClientIp } from '../utils/ip.js'
@@ -396,8 +396,8 @@ router.post('/refresh', refreshLimiter, async (req: Request, res: Response) => {
       success: true,
       data: { accessToken: newAccessToken },
     })
-  } catch (error: any) {
-    if (error?.statusCode) {
+  } catch (error: unknown) {
+    if (error instanceof Error && 'statusCode' in error && typeof error.statusCode === 'number') {
       return res.status(error.statusCode).json({ success: false, error: error.message })
     }
     throw error
@@ -450,6 +450,10 @@ router.post(
     })
 
     await revokeAllUserTokens(user.id)
+    await prisma.passwordReset.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: new Date() },
+    })
     clearRefreshCookie(res)
 
     res.json({ success: true, message: 'Password changed. All sessions invalidated.' })
@@ -490,12 +494,24 @@ router.post(
     })
 
     await revokeAllUserTokens(user.id)
+    await prisma.passwordReset.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: new Date() },
+    })
     res.json({
       success: true,
       message: `Password reset for ${user.email}. All sessions invalidated.`,
     })
   },
 )
+
+async function issuePasswordReset(userId: string) {
+  const token = crypto.randomBytes(32).toString('hex')
+  const record = await prisma.passwordReset.create({
+    data: { userId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 15 * 60000) },
+  })
+  return { token, id: record.id }
+}
 
 const forgotPasswordLimiter = makeLimiter(5)
 
@@ -508,28 +524,26 @@ router.post(
   forgotPasswordLimiter,
   validate(forgotPasswordSchema),
   async (req: Request, res: Response) => {
+    if (process.env.NODE_ENV !== 'test' && !emailEnabled())
+      return res.status(503).json({
+        success: false,
+        error: 'Email recovery is unavailable. Contact the restaurant administrator.',
+      })
     const { email } = req.body
     const user = await prisma.user.findUnique({ where: { email } })
-    if (!user) {
-      return res.json({
-        success: true,
-        message: 'If the email exists, a reset link has been sent.',
-      })
+    let resetToken: string | undefined
+    if (user) {
+      const issued = await issuePasswordReset(user.id)
+      resetToken = issued.token
+      const resetUrl = new URL('/reset-password', config.corsOrigin)
+      // A fragment keeps the token out of HTTP access logs and referrer URLs.
+      resetUrl.hash = `token=${resetToken}`
+      await sendPasswordReset(user.email, resetUrl.toString(), issued.id)
     }
-
-    const resetToken = jwt.sign({ purpose: 'password-reset', id: user.id }, config.jwtSecret, {
-      algorithm: 'HS256',
-      expiresIn: '1h',
-    })
-
-    const resetUrl = `${config.corsOrigin}/reset-password?token=${resetToken}`
-
-    logger.info('password reset requested', { email: user.email, resetUrl })
-
     res.json({
       success: true,
       message: 'If the email exists, a reset link has been sent.',
-      ...(process.env.NODE_ENV !== 'production' ? { debug: { resetToken, resetUrl } } : {}),
+      ...(process.env.NODE_ENV === 'test' && resetToken ? { debug: { resetToken } } : {}),
     })
   },
 )
@@ -555,27 +569,31 @@ router.post(
   async (req: Request, res: Response) => {
     const { token, newPassword } = req.body
 
-    let payload: { purpose?: string; id?: string }
-    try {
-      payload = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] }) as typeof payload
-    } catch {
-      return res.status(400).json({ success: false, error: 'Invalid or expired reset token' })
-    }
-
-    if (payload.purpose !== 'password-reset' || !payload.id) {
-      return res.status(400).json({ success: false, error: 'Invalid reset token' })
-    }
-
-    const user = await prisma.user.findUnique({ where: { id: payload.id } })
-    if (!user) return res.status(404).json({ success: false, error: 'User not found' })
-
     const hashed = await bcrypt.hash(newPassword, 12)
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { password: hashed, tokenVersion: { increment: 1 } },
+    await prisma.$transaction(async (tx) => {
+      const record = await tx.passwordReset.findUnique({ where: { tokenHash: hashToken(token) } })
+      if (!record || record.usedAt || record.expiresAt <= new Date())
+        throw Object.assign(new Error('Invalid or expired reset token'), { statusCode: 400 })
+      const claimed = await tx.passwordReset.updateMany({
+        where: { id: record.id, usedAt: null, expiresAt: { gt: new Date() } },
+        data: { usedAt: new Date() },
+      })
+      if (claimed.count !== 1)
+        throw Object.assign(new Error('Invalid or expired reset token'), { statusCode: 400 })
+      await tx.user.update({
+        where: { id: record.userId },
+        data: { password: hashed, tokenVersion: { increment: 1 } },
+      })
+      await tx.refreshToken.updateMany({
+        where: { userId: record.userId },
+        data: { revoked: true },
+      })
+      await tx.passwordReset.updateMany({
+        where: { userId: record.userId, usedAt: null },
+        data: { usedAt: new Date() },
+      })
     })
-
-    await revokeAllUserTokens(user.id)
+    clearRefreshCookie(res)
     res.json({
       success: true,
       message: 'Password reset successfully. Please login with your new password.',
@@ -653,12 +671,13 @@ router.post(
       return res.status(401).json({ success: false, error: 'Invalid email or security answer' })
     }
 
-    const resetToken = jwt.sign({ purpose: 'password-reset', id: user.id }, config.jwtSecret, {
-      algorithm: 'HS256',
-      expiresIn: '15m',
-    })
-
-    res.json({ success: true, data: { resetToken } })
+    if (user.twoFactorEnabled)
+      return res.status(403).json({
+        success: false,
+        error: 'Use email recovery or contact the administrator for a protected account',
+      })
+    const issued = await issuePasswordReset(user.id)
+    res.json({ success: true, data: { resetToken: issued.token } })
   },
 )
 

@@ -1,31 +1,42 @@
 import axios from 'axios'
 
 let accessToken: string | null = null
+let sessionGeneration = 0
 
 export function getAccessToken(): string | null {
   return accessToken
 }
 
 export function setAccessToken(token: string | null): void {
+  sessionGeneration++
   accessToken = token
 }
 
 export function clearTokens(): void {
+  sessionGeneration++
   accessToken = null
 }
 
+let refreshPromise: Promise<boolean> | null = null
 export async function refreshTokens(): Promise<boolean> {
-  try {
-    const res = await axios.post('/api/auth/refresh')
-    const { accessToken: nextAccessToken } = res.data.data
-    if (nextAccessToken) {
-      accessToken = nextAccessToken
-      return true
+  if (refreshPromise) return refreshPromise
+  const generation = sessionGeneration
+  refreshPromise = (async () => {
+    try {
+      const res = await axios.post('/api/auth/refresh', {}, { withCredentials: true })
+      if (generation !== sessionGeneration) return Boolean(accessToken)
+      const nextAccessToken = res.data.data.accessToken
+      accessToken = nextAccessToken || null
+      return Boolean(nextAccessToken)
+    } catch {
+      if (generation === sessionGeneration) accessToken = null
+      return false
     }
-    return false
-  } catch {
-    accessToken = null
-    return false
+  })()
+  try {
+    return await refreshPromise
+  } finally {
+    refreshPromise = null
   }
 }
 
@@ -58,10 +69,12 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config
+    if (!originalRequest) return Promise.reject(error)
     if (
       error.response?.status === 401 &&
       !originalRequest._retry &&
-      !isAuthEndpoint(originalRequest.url)
+      !isAuthEndpoint(originalRequest.url) &&
+      Boolean(getAccessToken())
     ) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
@@ -96,12 +109,14 @@ api.interceptors.response.use(
 
 export const whatsappService = {
   sendOrder: (phone: string, orderSummary: string) => {
+    if (!/^\d{10,15}$/.test(phone)) return false
     const message = encodeURIComponent(
       `🍽️ *Nuevo Pedido - Hostal Cofee*\n\n${orderSummary}\n\n¡Gracias por tu pedido!`,
     )
     window.open(`https://wa.me/${phone}?text=${message}`, '_blank')
   },
   sendReservation: (phone: string, reservation: string) => {
+    if (!/^\d{10,15}$/.test(phone)) return false
     const message = encodeURIComponent(`📅 *Nueva Reserva - Hostal Cofee*\n\n${reservation}`)
     window.open(`https://wa.me/${phone}?text=${message}`, '_blank')
   },

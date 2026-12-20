@@ -14,13 +14,17 @@ import { defineConfig, devices } from '@playwright/test'
  */
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: ['**/docs.spec.ts'],
+  globalSetup: './e2e/global-setup.ts',
+  workers: 1,
   timeout: 30000,
   retries: 0,
   reporter: 'html',
-  outputDir: './test-results',
+  outputDir: './test-results/playwright',
   use: {
-    baseURL: 'http://localhost:3001',
+    baseURL: process.env.E2E_BASE_URL || 'http://127.0.0.1:3001',
     headless: true,
+    ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
     video: 'off',

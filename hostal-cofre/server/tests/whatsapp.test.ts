@@ -11,6 +11,7 @@ beforeEach(() => {
   vi.resetModules()
   process.env.WHATSAPP_API_TOKEN = ''
   process.env.WHATSAPP_PHONE_NUMBER_ID = ''
+  process.env.WHATSAPP_API_VERSION = 'v19.0'
   process.env.WHATSAPP_PHONE = '573001234567'
 })
 

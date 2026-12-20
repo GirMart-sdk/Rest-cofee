@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../../utils/errors'
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Shift, ShiftPeriod, SHIFT_PERIOD_LABELS, Order } from '../../types'
@@ -102,8 +103,8 @@ export default function AdminShifts() {
       setOpeningCash('')
       setOpenNotes('')
       fetchShifts()
-    } catch (err: any) {
-      toast.error(err.response?.data?.error || 'Error al abrir turno')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Error al abrir turno'))
     }
   }
 

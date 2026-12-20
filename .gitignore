@@ -47,3 +47,10 @@ test-results/
 playwright-report/
 playwright/.cache/
 docs/screenshots/
+deploy-log*.txt
+
+test-token.txt
+
+# Versioned local deployments
+/releases/
+/hostal-cofre/client/coverage/

@@ -1,3 +1,4 @@
+import { jsonValue } from './money.js'
 import { Response } from 'express'
 import { logger } from './logger.js'
 
@@ -22,13 +23,18 @@ class EventBus {
     this.clients.delete(res)
   }
 
+  close(): void {
+    for (const client of this.clients) client.end()
+    this.clients.clear()
+  }
+
   clientCount(): number {
     return this.clients.size
   }
 
   broadcast(action: string, data: unknown): void {
     if (this.clients.size === 0) return
-    const payload = `event: ${action}\ndata: ${JSON.stringify(data)}\n\n`
+    const payload = `event: ${action}\ndata: ${JSON.stringify(jsonValue(data))}\n\n`
     for (const client of this.clients) {
       try {
         client.write(payload)

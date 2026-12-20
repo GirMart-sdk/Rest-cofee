@@ -11,295 +11,285 @@ import {
 } from './helpers.js'
 import { errorHandler } from '../src/middleware/errors.js'
 import { config } from '../src/config/index.js'
+import { orderAccessToken } from '../src/utils/order-access.js'
 
 let app: ReturnType<typeof createTestApp>
-
 const fetchMock = vi.fn()
-
 beforeAll(async () => {
-  await prisma.$connect()
   app = createTestApp()
-  const { default: paymentRoutes } = await import('../src/routes/payments.js')
-  app.use('/api/payments', paymentRoutes)
+  const { default: routes } = await import('../src/routes/payments.js')
+  app.use('/api/payments', routes)
   app.use(errorHandler)
 })
-
 beforeEach(() => {
-  fetchMock.mockClear()
-  fetchMock.mockResolvedValue({
-    ok: true,
-    status: 200,
-    json: async () => ({ id: 'txn-mock-123', status: 'APPROVED' }),
-  })
+  config.wompi.enabled = true
+  config.wompi.publicKey = 'pub_test_fixture'
+  config.wompi.integritySecret = 'test_integrity_fixture'
+  fetchMock.mockReset()
   vi.stubGlobal('fetch', fetchMock)
 })
-
 afterEach(async () => {
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
-  await prisma.refreshToken.deleteMany()
-  await prisma.loginAttempt.deleteMany()
-  await prisma.user.deleteMany()
-})
-
-afterAll(async () => {
   await cleanupData()
+})
+afterAll(async () => {
   await prisma.$disconnect()
 })
 
-describe('POST /api/payments/create-transaction', () => {
-  it('should create a transaction via Wompi for an order using the server-computed amount', async () => {
-    const { user } = await createUser('client')
-    const token = generateToken(user)
-    const order = await createOrder({ paymentMethod: 'wompi' })
-    const res = await request(app)
+async function payable() {
+  const { user } = await createUser()
+  const order = await createOrder({ paymentMethod: 'wompi' })
+  await prisma.order.update({ where: { id: order.id }, data: { userId: user.id } })
+  return { order, token: generateToken(user) }
+}
+function provider(transaction: Record<string, unknown>) {
+  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: transaction }) })
+}
+function signed(transaction: Record<string, unknown>, reference?: string) {
+  const timestamp = Math.floor(Date.now() / 1000)
+  const properties = ['transaction.id', 'transaction.status', 'transaction.amount_in_cents']
+  const payload = `${transaction.id}${transaction.status}${transaction.amount_in_cents}${timestamp}${config.wompi.eventsSecret}`
+  return {
+    event: 'transaction.updated',
+    environment: 'test',
+    timestamp,
+    data: { transaction: { ...transaction, ...(reference ? { reference } : {}) } },
+    signature: { properties, checksum: crypto.createHash('sha256').update(payload).digest('hex') },
+  }
+}
+function transaction(
+  order: { id: string; total: unknown },
+  status = 'APPROVED',
+  id = 'txn-fixture',
+) {
+  return {
+    id,
+    status,
+    reference: order.id,
+    currency: 'COP',
+    amount_in_cents: Math.round(Number(order.total) * 100),
+  }
+}
+
+describe('hosted Wompi checkout', () => {
+  it('uses the stored amount and creates an authenticated hosted checkout without card data', async () => {
+    const { order, token } = await payable()
+    const result = await request(app)
       .post('/api/payments/create-transaction')
       .set('Authorization', `Bearer ${token}`)
-      .send({ orderId: order.id, customer_email: 'buyer@mail.com' })
-    expect(res.status).toBe(200)
-    expect(res.body.success).toBe(true)
-    expect(res.body.data.id).toBe('txn-mock-123')
-    expect(fetchMock).toHaveBeenCalledWith(
-      `${config.wompi.baseUrl}/transactions`,
-      expect.objectContaining({
-        method: 'POST',
-        headers: expect.objectContaining({
-          Authorization: `Bearer ${config.wompi.privateKey}`,
-        }),
-      }),
+      .send({ orderId: order.id, amount: 1 })
+    expect(result.status).toBe(200)
+    const checkout = new URL(result.body.data.payment_link)
+    expect(checkout.origin).toBe('https://checkout.wompi.co')
+    expect(checkout.searchParams.get('amount-in-cents')).toBe(
+      String(Math.round(Number(order.total) * 100)),
     )
-    const sent = JSON.parse(fetchMock.mock.calls[0][1].body)
-    expect(sent.amount_in_cents).toBe(Math.round(order.total * 100))
-    expect(sent.reference).toBe(order.receiptNumber)
-    expect(sent.currency).toBe('COP')
-  })
-
-  it('should reject when the order does not exist', async () => {
-    const { user } = await createUser('client')
-    const token = generateToken(user)
-    const res = await request(app)
+    expect(checkout.searchParams.get('signature:integrity')).toHaveLength(64)
+    expect(fetchMock).not.toHaveBeenCalled()
+    const second = await request(app)
       .post('/api/payments/create-transaction')
       .set('Authorization', `Bearer ${token}`)
-      .send({ orderId: 'c00000000000000000000001' })
-    expect(res.status).toBe(404)
+      .send({ orderId: order.id })
+    expect(second.body.data.reference).toBe(result.body.data.reference)
+    expect(await prisma.paymentAttempt.count()).toBe(1)
   })
-
-  it('should return the existing payment when the order is already paid', async () => {
-    const { user } = await createUser('client')
-    const token = generateToken(user)
+  it('allows a guest only with the order access grant', async () => {
     const order = await createOrder({ paymentMethod: 'wompi' })
+    const denied = await request(app)
+      .post('/api/payments/create-transaction')
+      .send({ orderId: order.id })
+    expect(denied.status).toBe(401)
+    const allowed = await request(app)
+      .post('/api/payments/create-transaction')
+      .set('X-Order-Token', orderAccessToken(order.id))
+      .send({ orderId: order.id })
+    expect(allowed.status).toBe(200)
+  })
+  it('denies another customer even when authenticated', async () => {
+    const { order } = await payable()
+    const { user } = await createUser()
+    const result = await request(app)
+      .post('/api/payments/create-transaction')
+      .set('Authorization', `Bearer ${generateToken(user)}`)
+      .send({ orderId: order.id })
+    expect(result.status).toBe(403)
+  })
+  it('returns the existing confirmed payment', async () => {
+    const { order, token } = await payable()
     await prisma.order.update({
       where: { id: order.id },
-      data: { paymentStatus: 'paid', paymentId: 'txn-already' },
+      data: { paymentStatus: 'paid', paymentId: 'already-paid' },
     })
-    const res = await request(app)
+    const result = await request(app)
       .post('/api/payments/create-transaction')
       .set('Authorization', `Bearer ${token}`)
       .send({ orderId: order.id })
-    expect(res.status).toBe(200)
-    expect(res.body.data.alreadyPaid).toBe(true)
-    expect(res.body.data.id).toBe('txn-already')
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(result.body.data.alreadyPaid).toBe(true)
+    expect(await prisma.paymentAttempt.count()).toBe(0)
   })
-
-  it('should reject without auth', async () => {
-    const order = await createOrder()
-    const res = await request(app)
-      .post('/api/payments/create-transaction')
-      .send({ orderId: order.id })
-    expect(res.status).toBe(401)
+  it('does not offer checkout while disabled', async () => {
+    config.wompi.enabled = false
+    const { order, token } = await payable()
+    expect(
+      (
+        await request(app)
+          .post('/api/payments/create-transaction')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ orderId: order.id })
+      ).status,
+    ).toBe(503)
   })
-
-  it('should reject invalid payload', async () => {
-    const { user } = await createUser('client')
-    const token = generateToken(user)
-    const res = await request(app)
-      .post('/api/payments/create-transaction')
+  it('validates IDs and rejects missing orders', async () => {
+    expect(
+      (await request(app).post('/api/payments/create-transaction').send({ orderId: 'bad' })).status,
+    ).toBe(400)
+    expect(
+      (
+        await request(app)
+          .post('/api/payments/create-transaction')
+          .send({ orderId: 'c00000000000000000000001' })
+      ).status,
+    ).toBe(404)
+  })
+  it('exposes only a payment summary to the owner', async () => {
+    const { order, token } = await payable()
+    const result = await request(app)
+      .get(`/api/payments/orders/${order.id}`)
       .set('Authorization', `Bearer ${token}`)
-      .send({ orderId: 'not-a-cuid' })
-    expect(res.status).toBe(400)
+    expect(result.status).toBe(200)
+    expect(result.body.data).not.toHaveProperty('customerPhone')
+    expect((await request(app).get(`/api/payments/orders/${order.id}`)).status).toBe(403)
+  })
+  it('protects transaction lookup and allows the owner of a linked transaction', async () => {
+    const { order, token } = await payable()
+    await prisma.order.update({ where: { id: order.id }, data: { paymentId: 'txn-linked' } })
+    provider(transaction(order, 'APPROVED', 'txn-linked'))
+    expect(
+      (
+        await request(app)
+          .get('/api/payments/transactions/txn-linked')
+          .set('Authorization', `Bearer ${token}`)
+      ).status,
+    ).toBe(200)
+    expect(
+      (
+        await request(app)
+          .get('/api/payments/transactions/txn-other')
+          .set('Authorization', `Bearer ${token}`)
+      ).status,
+    ).toBe(403)
   })
 })
 
-describe('GET /api/payments/transactions/:id', () => {
-  it('should fetch a transaction by id', async () => {
-    const { user } = await createUser('client')
-    const token = generateToken(user)
-    const res = await request(app)
-      .get('/api/payments/transactions/txn-456')
-      .set('Authorization', `Bearer ${token}`)
-    expect(res.status).toBe(200)
-    expect(res.body.success).toBe(true)
-    expect(fetchMock).toHaveBeenCalledWith(
-      `${config.wompi.baseUrl}/transactions/txn-456`,
-      expect.anything(),
+describe('Wompi event processing', () => {
+  it('fails closed when disabled or the signature is invalid', async () => {
+    config.wompi.enabled = false
+    expect((await request(app).post('/api/payments/webhook').send({})).status).toBe(503)
+    config.wompi.enabled = true
+    expect((await request(app).post('/api/payments/webhook').send({})).status).toBe(401)
+  })
+  it('processes a confirmed payment exactly once and ignores stale failure notifications', async () => {
+    const { order } = await payable()
+    const tx = transaction(order)
+    provider(tx)
+    const body = signed(tx)
+    expect((await request(app).post('/api/payments/webhook').send(body)).status).toBe(200)
+    expect((await request(app).post('/api/payments/webhook').send(body)).status).toBe(200)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(await prisma.paymentEvent.count()).toBe(1)
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).paymentStatus).toBe(
+      'paid',
+    )
+    provider(transaction(order, 'DECLINED'))
+    expect(
+      (
+        await request(app)
+          .post('/api/payments/webhook')
+          .send(signed(transaction(order, 'DECLINED')))
+      ).status,
+    ).toBe(200)
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).paymentStatus).toBe(
+      'paid',
     )
   })
-
-  it('should return 404 when the transaction id is missing (no route match)', async () => {
-    const { user } = await createUser('client')
-    const token = generateToken(user)
-    const res = await request(app)
-      .get('/api/payments/transactions/')
-      .set('Authorization', `Bearer ${token}`)
-    expect(res.status).toBe(404)
+  it('stores failed payments and marks mismatched amounts for reconciliation', async () => {
+    const { order } = await payable()
+    provider(transaction(order, 'DECLINED'))
+    await request(app)
+      .post('/api/payments/webhook')
+      .send(signed(transaction(order, 'DECLINED')))
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).paymentStatus).toBe(
+      'failed',
+    )
+    const tx = { ...transaction(order), amount_in_cents: 1 }
+    provider(tx)
+    await request(app).post('/api/payments/webhook').send(signed(tx))
+    expect(await prisma.paymentEvent.count({ where: { needsReview: true } })).toBe(1)
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).paymentStatus).toBe(
+      'failed',
+    )
   })
-})
-
-describe('POST /api/payments/webhook', () => {
-  function buildSignedBody(overrides: Record<string, unknown> = {}) {
-    const transactionId = 'txn-webhook-123'
-    const amountInCents = 2500000
-    const timestamp = 1747673128600
-    const data = {
-      transaction: {
-        id: transactionId,
-        reference: 'HC-REF-1',
-        status: 'APPROVED',
-        amount_in_cents: amountInCents,
-        currency: 'COP',
-      },
+  it('returns 5xx on provider failure so delivery is retried', async () => {
+    const { order } = await payable()
+    fetchMock.mockResolvedValue({ ok: false, status: 503 })
+    expect(
+      (
+        await request(app)
+          .post('/api/payments/webhook')
+          .send(signed(transaction(order)))
+      ).status,
+    ).toBe(503)
+    expect(await prisma.paymentEvent.count()).toBe(0)
+  })
+  it('rolls back a transient database error without acknowledging the event', async () => {
+    const { order } = await payable()
+    provider(transaction(order))
+    vi.spyOn(prisma, '$transaction').mockRejectedValueOnce(new Error('Temporary database failure'))
+    expect(
+      (
+        await request(app)
+          .post('/api/payments/webhook')
+          .send(signed(transaction(order)))
+      ).status,
+    ).toBe(500)
+    expect(await prisma.paymentEvent.count()).toBe(0)
+  })
+  it('uses provider reference rather than the browser/event reference', async () => {
+    const { order } = await payable()
+    provider(transaction(order))
+    expect(
+      (
+        await request(app)
+          .post('/api/payments/webhook')
+          .send(signed(transaction(order), 'unknown'))
+      ).status,
+    ).toBe(200)
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).paymentStatus).toBe(
+      'paid',
+    )
+  })
+  it('rejects events from the other environment', async () => {
+    const { order } = await payable()
+    expect(
+      (
+        await request(app)
+          .post('/api/payments/webhook')
+          .send({ ...signed(transaction(order)), environment: 'prod' })
+      ).status,
+    ).toBe(400)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+  it('records unknown orders for review', async () => {
+    const tx = {
+      id: 'unknown',
+      reference: 'unknown',
+      amount_in_cents: 100,
+      currency: 'COP',
+      status: 'APPROVED',
     }
-    const properties = ['transaction.id', 'transaction.status', 'transaction.amount_in_cents']
-    const payload = `${transactionId}APPROVED${amountInCents}${timestamp}${config.wompi.eventsSecret}`
-    const checksum = crypto.createHash('sha256').update(payload).digest('hex')
-    return {
-      event: 'transaction.updated',
-      data,
-      signature: { properties, checksum, timestamp },
-      sent_at: '2026-08-08T10:00:00.000Z',
-      ...overrides,
-    }
-  }
-
-  it('should reject when WOMPI_EVENTS_SECRET is not configured', async () => {
-    const original = config.wompi.eventsSecret
-    ;(config.wompi as { eventsSecret: string }).eventsSecret = ''
-    const res = await request(app).post('/api/payments/webhook').send(buildSignedBody())
-    ;(config.wompi as { eventsSecret: string }).eventsSecret = original
-    expect(res.status).toBe(503)
-  })
-
-  it('should reject an event with an invalid signature', async () => {
-    const body = buildSignedBody({ signature: { checksum: 'deadbeef', timestamp: 1 } })
-    const res = await request(app).post('/api/payments/webhook').send(body)
-    expect(res.status).toBe(401)
-  })
-
-  it('should mark an order as paid when the signed transaction is approved', async () => {
-    const order = await createOrder()
-    const transactionId = 'txn-webhook-ok'
-    const amountInCents = Math.round(order.total * 100)
-    const timestamp = 1747673128601
-    const properties = ['transaction.id', 'transaction.status', 'transaction.amount_in_cents']
-    const payload = `${transactionId}APPROVED${amountInCents}${timestamp}${config.wompi.eventsSecret}`
-    const checksum = crypto.createHash('sha256').update(payload).digest('hex')
-
-    const res = await request(app)
-      .post('/api/payments/webhook')
-      .send({
-        event: 'transaction.updated',
-        data: {
-          transaction: {
-            id: transactionId,
-            reference: order.receiptNumber,
-            status: 'APPROVED',
-            amount_in_cents: amountInCents,
-          },
-        },
-        signature: { properties, checksum, timestamp },
-      })
-
-    expect(res.status).toBe(200)
-    expect(res.body.success).toBe(true)
-
-    const updated = await prisma.order.findUnique({ where: { id: order.id } })
-    expect(updated?.paymentStatus).toBe('paid')
-    expect(updated?.paymentId).toBe(transactionId)
-  })
-
-  it('should mark an order as failed when the signed transaction is declined', async () => {
-    const order = await createOrder()
-    const transactionId = 'txn-webhook-declined'
-    const amountInCents = Math.round(order.total * 100)
-    const timestamp = 1747673128602
-    const properties = ['transaction.id', 'transaction.status', 'transaction.amount_in_cents']
-    const payload = `${transactionId}DECLINED${amountInCents}${timestamp}${config.wompi.eventsSecret}`
-    const checksum = crypto.createHash('sha256').update(payload).digest('hex')
-
-    const res = await request(app)
-      .post('/api/payments/webhook')
-      .send({
-        event: 'transaction.updated',
-        data: {
-          transaction: {
-            id: transactionId,
-            reference: order.receiptNumber,
-            status: 'DECLINED',
-            amount_in_cents: amountInCents,
-          },
-        },
-        signature: { properties, checksum, timestamp },
-      })
-
-    expect(res.status).toBe(200)
-    const updated = await prisma.order.findUnique({ where: { id: order.id } })
-    expect(updated?.paymentStatus).toBe('failed')
-  })
-
-  it('should accept a signed event that references an unknown order', async () => {
-    const transactionId = 'txn-webhook-unknown'
-    const amountInCents = 5000
-    const timestamp = 1747673128603
-    const properties = ['transaction.id', 'transaction.status', 'transaction.amount_in_cents']
-    const payload = `${transactionId}APPROVED${amountInCents}${timestamp}${config.wompi.eventsSecret}`
-    const checksum = crypto.createHash('sha256').update(payload).digest('hex')
-
-    const res = await request(app)
-      .post('/api/payments/webhook')
-      .send({
-        event: 'transaction.updated',
-        data: {
-          transaction: {
-            id: transactionId,
-            reference: 'UNKNOWN-REF',
-            status: 'APPROVED',
-            amount_in_cents: amountInCents,
-          },
-        },
-        signature: { properties, checksum, timestamp },
-      })
-
-    expect(res.status).toBe(200)
-    expect(res.body.success).toBe(true)
-  })
-
-  it('should reject the approval when the amount does not match the order total', async () => {
-    const order = await createOrder()
-    const transactionId = 'txn-webhook-fraud'
-    const amountInCents = 1
-    const timestamp = 1747673128604
-    const properties = ['transaction.id', 'transaction.status', 'transaction.amount_in_cents']
-    const payload = `${transactionId}APPROVED${amountInCents}${timestamp}${config.wompi.eventsSecret}`
-    const checksum = crypto.createHash('sha256').update(payload).digest('hex')
-
-    const res = await request(app)
-      .post('/api/payments/webhook')
-      .send({
-        event: 'transaction.updated',
-        data: {
-          transaction: {
-            id: transactionId,
-            reference: order.receiptNumber,
-            status: 'APPROVED',
-            amount_in_cents: amountInCents,
-          },
-        },
-        signature: { properties, checksum, timestamp },
-      })
-
-    expect(res.status).toBe(200)
-    const updated = await prisma.order.findUnique({ where: { id: order.id } })
-    expect(updated?.paymentStatus).toBe('pending')
-    expect(updated?.paymentId).toBeNull()
+    provider(tx)
+    expect((await request(app).post('/api/payments/webhook').send(signed(tx))).status).toBe(200)
+    expect(await prisma.paymentEvent.count({ where: { needsReview: true } })).toBe(1)
   })
 })

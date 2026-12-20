@@ -1,4 +1,14 @@
-import { useState, useEffect, createContext, useContext, ReactNode, useCallback } from 'react'
+import { submissionKey, completeSubmission } from '../utils/request-id'
+import { useRestaurantConfig } from '../hooks/useRestaurantConfig'
+import {
+  useState,
+  useEffect,
+  createContext,
+  useContext,
+  ReactNode,
+  useCallback,
+  useRef,
+} from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { MenuItem, CartItem, Table } from '../types'
@@ -124,6 +134,8 @@ function MesaMenuGrid() {
 }
 
 function MesaCart() {
+  const restaurant = useRestaurantConfig()
+  const submission = useRef<{ fingerprint: string; key: string } | null>(null)
   const { items, removeItem, updateQuantity, total, itemCount, clearCart } = useMesaCart()
   const [submitting, setSubmitting] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
@@ -136,27 +148,37 @@ function MesaCart() {
   }
 
   const handleOrder = async () => {
+    if (submitting) return
     setSubmitting(true)
+    const fingerprint = JSON.stringify({ items, tableNumber })
+    if (submission.current?.fingerprint !== fingerprint)
+      submission.current = { fingerprint, key: submissionKey('table', fingerprint) }
     try {
-      await api.post('/orders/table', {
-        customerName: user?.name || `Mesa ${tableNumber}`,
-        items: items.map((i) => ({ menuItemId: i.menuItem.id, quantity: i.quantity })),
-        paymentMethod: 'cash',
-        tableNumber,
-      })
+      await api.post(
+        '/orders/table',
+        {
+          customerName: user?.name || `Mesa ${tableNumber}`,
+          items: items.map((i) => ({ menuItemId: i.menuItem.id, quantity: i.quantity })),
+          paymentMethod: 'cash',
+          tableNumber,
+        },
+        { headers: { 'Idempotency-Key': submission.current!.key } },
+      )
 
       const summary = items
         .map(
           (i) => `${i.quantity}x ${i.menuItem.name} - ${formatCOP(i.menuItem.price * i.quantity)}`,
         )
         .join('\n')
-      const whatsappPhone = import.meta.env.VITE_WHATSAPP_PHONE || '573001234567'
+      const whatsappPhone = restaurant.whatsappPhone
       whatsappService.sendOrder(
         whatsappPhone,
         `Mesa #${tableNumber}\n\n${summary}\n\n*Total: ${formatCOP(total)}*`,
       )
 
       toast.success('Pedido enviado a la cocina')
+      completeSubmission('table')
+      submission.current = null
       clearCart()
       setShowConfirm(false)
     } catch (err) {

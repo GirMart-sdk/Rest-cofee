@@ -143,4 +143,79 @@ describe('AccountPage', () => {
     )
     expect(toastMock.toast.success).toHaveBeenCalledWith('Autenticación de dos pasos desactivada')
   })
+  it('rejects short passwords and shows a server error on password change', async () => {
+    renderPage()
+    await screen.findByRole('button', { name: 'Configurar 2FA' })
+    fireEvent.change(screen.getByLabelText('Nueva contraseña'), { target: { value: 'short' } })
+    fireEvent.submit(screen.getByRole('button', { name: 'Cambiar Contraseña' }).closest('form')!)
+    expect(toastMock.toast.error).toHaveBeenCalledWith(
+      'La nueva contraseña debe tener al menos 8 caracteres',
+    )
+    fireEvent.change(screen.getByLabelText('Nueva contraseña'), {
+      target: { value: 'Password!123' },
+    })
+    fireEvent.change(screen.getByLabelText('Confirmar nueva contraseña'), {
+      target: { value: 'Password!123' },
+    })
+    apiMock.api.post.mockRejectedValueOnce(new Error('offline'))
+    fireEvent.submit(screen.getByRole('button', { name: 'Cambiar Contraseña' }).closest('form')!)
+    await waitFor(() =>
+      expect(toastMock.toast.error).toHaveBeenCalledWith(
+        'No se pudo cambiar la contraseña. Verifica la contraseña actual.',
+      ),
+    )
+  })
+  it('handles 2FA setup failure and allows cancelling setup', async () => {
+    renderPage()
+    await screen.findByRole('button', { name: 'Configurar 2FA' })
+    apiMock.api.get.mockRejectedValueOnce(new Error('offline'))
+    fireEvent.click(screen.getByRole('button', { name: 'Configurar 2FA' }))
+    await waitFor(() =>
+      expect(toastMock.toast.error).toHaveBeenCalledWith(
+        'No se pudo iniciar la configuración de 2FA',
+      ),
+    )
+    apiMock.api.get.mockResolvedValueOnce({
+      data: { data: { secret: 'SECRET', otpauthUrl: 'otpauth://test' } },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Configurar 2FA' }))
+    await screen.findByText('SECRET')
+    fireEvent.click(screen.getByRole('button', { name: 'Activar 2FA' }))
+    expect(toastMock.toast.error).toHaveBeenCalledWith('Ingresa el código y tu contraseña actual')
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '123456' } })
+    fireEvent.change(screen.getAllByLabelText('Contraseña actual')[1], {
+      target: { value: 'Password!123' },
+    })
+    apiMock.api.post.mockRejectedValueOnce(new Error('invalid'))
+    fireEvent.click(screen.getByRole('button', { name: 'Activar 2FA' }))
+    await waitFor(() =>
+      expect(toastMock.toast.error).toHaveBeenCalledWith(
+        'No se pudo activar 2FA. Revisa el código y la contraseña.',
+      ),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByText('SECRET')).not.toBeInTheDocument()
+  })
+  it('handles missing verification data and a rejected 2FA disable', async () => {
+    apiMock.api.get.mockResolvedValue({ data: { data: { enabled: true } } })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Desactivar 2FA' }))
+    expect(toastMock.toast.error).toHaveBeenCalledWith('Ingresa el código y tu contraseña actual')
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '123456' } })
+    fireEvent.change(screen.getAllByLabelText('Contraseña actual')[1], {
+      target: { value: 'Password!123' },
+    })
+    apiMock.api.post.mockRejectedValueOnce(new Error('invalid'))
+    fireEvent.click(screen.getByRole('button', { name: 'Desactivar 2FA' }))
+    await waitFor(() =>
+      expect(toastMock.toast.error).toHaveBeenCalledWith(
+        'No se pudo desactivar 2FA. Revisa el código y la contraseña.',
+      ),
+    )
+  })
+  it('recovers from a failed 2FA status request', async () => {
+    apiMock.api.get.mockRejectedValueOnce(new Error('offline'))
+    renderPage()
+    expect(await screen.findByRole('button', { name: 'Configurar 2FA' })).toBeInTheDocument()
+  })
 })

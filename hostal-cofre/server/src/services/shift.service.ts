@@ -1,3 +1,6 @@
+import { lockShift, refreshShift } from './order.service.js'
+import { money, sumMoney } from '../utils/money.js'
+import { businessDayRange } from '../utils/business-time.js'
 import { ShiftPeriod } from '@prisma/client'
 import prisma from '../db.js'
 
@@ -19,20 +22,22 @@ export class ShiftService {
     const shiftsLive = await Promise.all(
       shifts.map(async (shift) => {
         const orders = await prisma.order.findMany({
-          where: { shiftId: shift.id, status: { not: 'cancelled' } },
+          where: { collectionShiftId: shift.id, paymentStatus: 'paid' },
         })
-        const totalSales = orders.reduce((sum, o) => sum + o.total, 0)
+        const totalSales = sumMoney(orders.map((order) => order.total))
         const totalOrders = orders.length
         const cashReceived = orders
           .filter((o) => o.paymentMethod === 'cash')
-          .reduce((sum, o) => sum + o.total, 0)
+          .reduce((sum, o) => money(sum + Number(o.total)), 0)
         const digitalTotal = orders
           .filter((o) => o.paymentMethod !== 'cash')
-          .reduce((sum, o) => sum + o.total, 0)
+          .reduce((sum, o) => money(sum + Number(o.total)), 0)
         const salesByType: Record<string, number> = {}
         const ordersByType: Record<string, number> = {}
         for (const order of orders) {
-          salesByType[order.orderType] = (salesByType[order.orderType] || 0) + order.total
+          salesByType[order.orderType] = money(
+            (salesByType[order.orderType] || 0) + Number(order.total),
+          )
           ordersByType[order.orderType] = (ordersByType[order.orderType] || 0) + 1
         }
         return {
@@ -66,77 +71,56 @@ export class ShiftService {
     openingCash: number
     notes?: string
   }) {
-    const openShift = await prisma.shift.findFirst({ where: { status: 'open' } })
-    if (openShift) {
-      throw Object.assign(
-        new Error('There is already an open shift. Close it before opening a new one.'),
-        { statusCode: 400 },
-      )
-    }
-    return prisma.shift.create({
-      data: {
-        userId: data.userId,
-        cashierName: data.cashierName,
-        shiftPeriod: data.shiftPeriod as ShiftPeriod,
-        openingCash: data.openingCash,
-        notes: data.notes,
-        status: 'open',
-      },
-      include: { user: { select: { id: true, name: true } } },
+    return prisma.$transaction(async (tx) => {
+      await lockShift(tx)
+      if (await tx.shift.findFirst({ where: { status: 'open' } }))
+        throw Object.assign(
+          new Error('There is already an open shift. Close it before opening a new one.'),
+          { statusCode: 400 },
+        )
+      return tx.shift.create({
+        data: { ...data, shiftPeriod: data.shiftPeriod as ShiftPeriod, status: 'open' },
+        include: { user: { select: { id: true, name: true } } },
+      })
     })
   }
 
   static async close(id: string, closingCash: number, notes?: string) {
-    const shift = await this.getById(id)
-    if (shift.status === 'closed') {
-      throw Object.assign(new Error('Shift is already closed'), { statusCode: 400 })
-    }
-
-    const orders = await prisma.order.findMany({
-      where: { shiftId: id, status: { not: 'cancelled' } },
+    return prisma.$transaction(async (tx) => {
+      await lockShift(tx)
+      const shift = await tx.shift.findUnique({ where: { id } })
+      if (!shift) throw Object.assign(new Error('Shift not found'), { statusCode: 404 })
+      if (shift.status === 'closed')
+        throw Object.assign(new Error('Shift is already closed'), { statusCode: 400 })
+      await refreshShift(tx, id)
+      const closed = await tx.shift.update({
+        where: { id },
+        data: {
+          status: 'closed',
+          closingCash,
+          closedAt: new Date(),
+          ...(notes !== undefined ? { notes } : {}),
+        },
+        include: { user: { select: { id: true, name: true } } },
+      })
+      const expectedCash = sumMoney([closed.openingCash, closed.cashReceived])
+      return { ...closed, expectedCash, cashMismatch: money(closingCash - expectedCash) }
     })
-
-    const totalSales = orders.reduce((sum, o) => sum + o.total, 0)
-    const cashReceived = orders
-      .filter((o) => o.paymentMethod === 'cash')
-      .reduce((sum, o) => sum + o.total, 0)
-    const digitalTotal = orders
-      .filter((o) => o.paymentMethod !== 'cash')
-      .reduce((sum, o) => sum + o.total, 0)
-
-    // Cuadre de caja: lo que debería haber en caja vs lo declarado.
-    const expectedCash = parseFloat(((shift.openingCash || 0) + cashReceived).toFixed(2))
-    const cashMismatch = parseFloat((closingCash - expectedCash).toFixed(2))
-
-    const closed = await prisma.shift.update({
-      where: { id },
-      data: {
-        status: 'closed',
-        closingCash,
-        totalSales: parseFloat(totalSales.toFixed(2)),
-        totalOrders: orders.length,
-        cashReceived: parseFloat(cashReceived.toFixed(2)),
-        digitalTotal: parseFloat(digitalTotal.toFixed(2)),
-        closedAt: new Date(),
-        ...(notes && { notes }),
-      },
-      include: { user: { select: { id: true, name: true } } },
-    })
-
-    return { ...closed, expectedCash, cashMismatch }
   }
 
   static async getShiftSummary(id: string) {
     const shift = await this.getById(id)
     const orders = await prisma.order.findMany({
-      where: { shiftId: id, status: { not: 'cancelled' } },
+      where: { collectionShiftId: id, paymentStatus: 'paid' },
       include: { items: { include: { menuItem: true } } },
     })
 
     const paymentMethods: Record<string, number> = {}
     const orderTypes: Record<string, number> = {}
     for (const order of orders) {
-      paymentMethods[order.paymentMethod] = (paymentMethods[order.paymentMethod] || 0) + order.total
+      paymentMethods[order.paymentMethod] = money(
+        (paymentMethods[order.paymentMethod] || 0) + Number(order.total),
+      )
       orderTypes[order.orderType] = (orderTypes[order.orderType] || 0) + 1
     }
 
@@ -148,10 +132,7 @@ export class ShiftService {
   }
 
   static async getByPeriod(date?: string) {
-    // Día en hora local (misma convención que ReportService): evita el corrimiento UTC.
-    const now = date ? new Date(date + 'T12:00:00') : new Date()
-    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
-    const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999)
+    const { start: startOfDay, end: endOfDay } = businessDayRange(date)
 
     return prisma.shift.findMany({
       where: {

@@ -16,6 +16,7 @@ export async function revokeAllUserTokens(userId: string) {
 }
 
 export async function cleanupExpiredTokens() {
+  await prisma.passwordReset.deleteMany({ where: { expiresAt: { lt: new Date() } } })
   await prisma.refreshToken.deleteMany({
     where: {
       expiresAt: { lt: new Date() },

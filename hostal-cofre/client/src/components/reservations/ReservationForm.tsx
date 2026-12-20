@@ -1,3 +1,4 @@
+import { useRestaurantConfig } from '../../hooks/useRestaurantConfig'
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Table } from '../../types'
@@ -26,6 +27,8 @@ const TIMES = [
 ]
 
 export default function ReservationForm() {
+  const restaurant = useRestaurantConfig()
+  const [submitting, setSubmitting] = useState(false)
   const { user } = useAuth()
   const [tables, setTables] = useState<Table[]>([])
   const [form, setForm] = useState({
@@ -55,11 +58,13 @@ export default function ReservationForm() {
       return
     }
 
+    if (submitting) return
+    setSubmitting(true)
     try {
       await api.post('/reservations', {
         name: form.name,
         phone: form.phone,
-        email: form.email,
+        ...(form.email.trim() ? { email: form.email.trim() } : {}),
         date: form.date,
         time: form.time,
         guests: form.guests,
@@ -69,15 +74,17 @@ export default function ReservationForm() {
 
       const table = tables.find((t) => t.id === selectedTable)
       const msg = `Nombre: ${form.name}\nTel: ${form.phone}\nFecha: ${form.date}\nHora: ${form.time}\nPersonas: ${form.guests}\nMesa: #${table?.number} (${table?.zone})\nNotas: ${form.notes || 'Ninguna'}`
-      const whatsappPhone = import.meta.env.VITE_WHATSAPP_PHONE || '573001234567'
+      const whatsappPhone = restaurant.whatsappPhone
       whatsappService.sendReservation(whatsappPhone, msg)
 
-      toast.success('¡Reserva creada y enviada por WhatsApp!')
+      toast.success('¡Reserva registrada! El restaurante confirmará su disponibilidad.')
       setStep('form')
       setForm({ name: '', phone: '', email: '', date: '', time: '', guests: 2, notes: '' })
       setSelectedTable('')
     } catch (err) {
       toast.error(getErrorMessage(err, 'Error al crear reserva'))
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -259,13 +266,18 @@ export default function ReservationForm() {
               </p>
             )}
           </div>
-          <p className="text-gray-500 mb-6">Se enviará tu reserva por WhatsApp para confirmación</p>
+          <p className="text-gray-500 mb-6">El restaurante revisará y confirmará tu reserva</p>
           <div className="flex gap-4 max-w-md mx-auto">
             <Button variant="outline" className="flex-1" onClick={() => setStep('table')}>
               Volver
             </Button>
-            <Button variant="success" className="flex-1" onClick={handleSubmit}>
-              Enviar por WhatsApp
+            <Button
+              variant="success"
+              className="flex-1"
+              onClick={handleSubmit}
+              disabled={submitting}
+            >
+              Confirmar reserva
             </Button>
           </div>
         </motion.div>
