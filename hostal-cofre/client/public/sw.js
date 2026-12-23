@@ -1,40 +1,52 @@
-const CACHE_NAME = 'hostal-cofee-v1'
-const STATIC_ASSETS = ['/', '/menu', '/manifest.json']
+const CACHE_NAME = 'coffee-th-v3'
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)))
-  self.skipWaiting()
+  event.waitUntil(self.skipWaiting())
 })
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
-      ),
+    (async () => {
+      const keys = await caches.keys()
+      await Promise.all(
+        keys
+          .filter(
+            (key) =>
+              key !== CACHE_NAME &&
+              (key.startsWith('coffee-th-') || key.startsWith('hostal-cofee-')),
+          )
+          .map((key) => caches.delete(key)),
+      )
+      await self.clients.claim()
+    })(),
   )
-  self.clients.claim()
 })
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
-
-  if (request.url.includes('/api/')) return
+  const url = new URL(request.url)
+  if (
+    request.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    url.pathname === '/api' ||
+    url.pathname.startsWith('/api/')
+  )
+    return
 
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const fetchPromise = fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const clone = response.clone()
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone))
-          }
-          return response
-        })
-        .catch(() => cached)
-
-      return cached || fetchPromise
-    }),
+    (async () => {
+      // Never read another application's cache, even if the origin was reused.
+      const cache = await caches.open(CACHE_NAME)
+      const cached = await cache.match(request)
+      const documentRequest = request.mode === 'navigate' || url.pathname === '/manifest.json'
+      if (cached && !documentRequest) return cached
+      try {
+        const response = await fetch(request)
+        if (response.ok && response.type !== 'opaque') await cache.put(request, response.clone())
+        return response
+      } catch {
+        return cached || Response.error()
+      }
+    })(),
   )
 })

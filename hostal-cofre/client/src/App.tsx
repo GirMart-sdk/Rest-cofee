@@ -28,6 +28,7 @@ const AdminTables = lazy(() => import('./pages/admin/AdminTables'))
 const AdminAudit = lazy(() => import('./pages/admin/AdminAudit'))
 const AdminPayments = lazy(() => import('./pages/admin/AdminPayments'))
 const AdminMonitor = lazy(() => import('./pages/admin/AdminMonitor'))
+const AdminVoicePilot = lazy(() => import('./pages/admin/AdminVoicePilot'))
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
 const SecurityQuestionSetup = lazy(() => import('./pages/SecurityQuestionSetup'))
 
@@ -97,6 +98,7 @@ export default function App() {
             <Route path="/admin/auditoria" element={<AdminAudit />} />
             <Route path="/admin/pagos" element={<AdminPayments />} />
             <Route path="/admin/monitoreo" element={<AdminMonitor />} />
+            <Route path="/admin/asistente" element={<AdminVoicePilot />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

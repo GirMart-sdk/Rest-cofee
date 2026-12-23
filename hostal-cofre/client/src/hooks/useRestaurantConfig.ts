@@ -15,7 +15,7 @@ export interface RestaurantConfig {
 
 export function useRestaurantConfig() {
   const [config, setConfig] = useState<RestaurantConfig>({
-    name: 'Hostal Cofre',
+    name: 'Coffee TH',
     nit: '',
     phone: '',
     address: '',

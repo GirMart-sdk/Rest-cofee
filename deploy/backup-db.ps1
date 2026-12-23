@@ -1,8 +1,8 @@
 # ============================================================
-# HOSTAL COFEE - Backup de la base de datos (pg_dump)
+# Coffee TH - Backup de la base de datos (pg_dump)
 #
 # Lee DATABASE_URL de hostal-cofre/server/.env, hace un volcado en
-# formato custom (-Fc) dentro de D:\Rest-COFEE\backups y conserva
+# formato custom (-Fc) dentro de la carpeta backups del proyecto y conserva
 # solo los ultimos N backups (por defecto 14).
 #
 # Uso (tambien valido desde el Programador de tareas):

@@ -1,4 +1,6 @@
-# Correcciones para operación local
+# Coffee TH — revisión técnica del 20 de diciembre de 2026
+
+Nota documental del 21 de diciembre: el sistema se presenta ahora como Coffee TH. Este informe conserva la evidencia y los pendientes de la revisión del día 20; no representa una nueva ejecución de pruebas ni una aceptación operativa. Consulta el [estado vigente](PROJECT-STATUS.md) y la [compatibilidad de nombres internos](BRAND.md).
 
 Revisión del 20 de diciembre de 2026. El destino acordado es un computador servidor y celulares/equipos del mismo Wi-Fi, sin dominio. Wompi y WhatsApp automático se habilitarán cuando sus credenciales estén disponibles.
 
@@ -30,7 +32,7 @@ Se comprobó crear un respaldo, copiarlo a una segunda ubicación, restaurarlo e
 - HTTP de producción local: sesión con cookie HttpOnly compatible con LAN, documentación autenticada con 29 rutas, rechazo de orígenes ajenos y errores JSON con cabeceras de seguridad.
 - Con PostgreSQL detenido, la disponibilidad devuelve HTTP 503 y la salud del proceso conserva HTTP 200. El clúster y la aplicación de ensayo se detuvieron al terminar.
 
-Los resultados reproducibles de las baterías quedan en los reportes locales ignorados por Git: `test-results/server.json`, `test-results/client.json` y `test-results/e2e.json`. Los informes de cobertura se generan dentro de cada subproyecto.
+Los resultados de esas baterías se generaron en los reportes locales ignorados por Git: `test-results/server.json`, `test-results/client.json` y `test-results/e2e.json`. El usuario solicitó eliminar `test-results/` y `playwright-report/` el 23 de diciembre; las cifras de este informe son históricas y sus archivos originales dejan de estar disponibles tras esa limpieza. Las próximas ejecuciones pueden regenerar las carpetas. Los informes de cobertura se generan dentro de cada subproyecto.
 
 ## Configuración que requiere datos reales
 

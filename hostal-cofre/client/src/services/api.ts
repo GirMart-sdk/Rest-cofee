@@ -111,13 +111,13 @@ export const whatsappService = {
   sendOrder: (phone: string, orderSummary: string) => {
     if (!/^\d{10,15}$/.test(phone)) return false
     const message = encodeURIComponent(
-      `🍽️ *Nuevo Pedido - Hostal Cofee*\n\n${orderSummary}\n\n¡Gracias por tu pedido!`,
+      `🍽️ *Nuevo Pedido - Coffee TH*\n\n${orderSummary}\n\n¡Gracias por tu pedido!`,
     )
     window.open(`https://wa.me/${phone}?text=${message}`, '_blank')
   },
   sendReservation: (phone: string, reservation: string) => {
     if (!/^\d{10,15}$/.test(phone)) return false
-    const message = encodeURIComponent(`📅 *Nueva Reserva - Hostal Cofee*\n\n${reservation}`)
+    const message = encodeURIComponent(`📅 *Nueva Reserva - Coffee TH*\n\n${reservation}`)
     window.open(`https://wa.me/${phone}?text=${message}`, '_blank')
   },
 }

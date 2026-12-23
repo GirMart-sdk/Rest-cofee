@@ -42,8 +42,8 @@ function Navbar() {
     >
       <div className="container-main flex items-center justify-between h-20">
         <Link to="/" className="flex items-center gap-2">
-          <span className="text-3xl font-display text-primary font-bold">Hostal</span>
-          <span className="text-3xl font-display text-gold font-bold">Cofre</span>
+          <span className="text-3xl font-display text-primary font-bold">Coffee</span>
+          <span className="text-3xl font-display text-gold font-bold">TH</span>
         </Link>
 
         <div className="hidden md:flex items-center gap-8">

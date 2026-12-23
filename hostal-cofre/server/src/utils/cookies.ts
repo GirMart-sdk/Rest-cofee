@@ -2,7 +2,9 @@ import { Request, Response } from 'express'
 import { config } from '../config/index.js'
 import { parseDurationToMs } from './duration.js'
 
-export const REFRESH_COOKIE_NAME = 'hostal_refresh'
+export const REFRESH_COOKIE_NAME = config.voicePilotEnabled
+  ? 'coffee_th_voice_refresh'
+  : 'hostal_refresh'
 
 const REFRESH_COOKIE_OPTIONS = {
   httpOnly: true,

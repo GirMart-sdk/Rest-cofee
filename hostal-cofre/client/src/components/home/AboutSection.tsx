@@ -12,18 +12,17 @@ export default function AboutSection() {
             viewport={{ once: true }}
             transition={{ duration: 0.7 }}
           >
-            <p className="text-primary font-semibold text-lg mb-2">Nuestra Historia</p>
+            <p className="text-primary font-semibold text-lg mb-2">Coffee TH</p>
             <h2 className="text-4xl md:text-5xl font-display text-gray-900 mb-6">
               Pasión por la <span className="text-primary">Gastronomía</span>
             </h2>
             <p className="text-gray-600 text-lg leading-relaxed mb-6">
-              En Hostal Cofee creemos que la comida es más que nourishment — es una experiencia.
-              Desde 2020, nuestra chef María González ha creado platos que fusionan tradición
-              colombiana con técnicas internacionales.
+              Consulta el menú, elige tus platos y realiza tu pedido desde el celular. Coffee TH
+              conecta tu experiencia en la mesa con la atención del restaurante.
             </p>
             <p className="text-gray-600 text-lg leading-relaxed mb-8">
-              Cada ingrediente es seleccionado cuidadosamente de productores locales, garantizando
-              frescura y calidad en cada bocado.
+              Explora los productos disponibles o reserva una mesa para tu próxima visita. Nuestro
+              equipo atenderá tu solicitud según la disponibilidad del establecimiento.
             </p>
             <Link to="/menu" className="btn-primary">
               Explorar Menú
@@ -78,10 +77,10 @@ export default function AboutSection() {
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mt-16 text-center">
           {[
-            { num: '5+', label: 'Años de Experiencia' },
-            { num: '50+', label: 'Platos Únicos' },
-            { num: '10K+', label: 'Clientes Felices' },
-            { num: '4.9', label: 'Calificación Google' },
+            { num: 'Menú', label: 'Consulta los productos disponibles' },
+            { num: 'QR', label: 'Pide desde tu mesa' },
+            { num: 'Pedidos', label: 'Elige y confirma tu selección' },
+            { num: 'Reservas', label: 'Planea tu próxima visita' },
           ].map((s, i) => (
             <motion.div
               key={i}
@@ -90,7 +89,7 @@ export default function AboutSection() {
               viewport={{ once: true }}
               transition={{ delay: i * 0.1, duration: 0.5 }}
             >
-              <div className="text-4xl md:text-5xl font-display text-primary mb-2">{s.num}</div>
+              <div className="text-2xl md:text-3xl font-display text-primary mb-2">{s.num}</div>
               <div className="text-gray-500 text-sm">{s.label}</div>
             </motion.div>
           ))}

@@ -1,5 +1,7 @@
 # Despliegue local en Windows
 
+Coffee TH · Revisión documental: 21 de diciembre de 2026. Los nombres técnicos históricos se conservan por [compatibilidad](../docs/BRAND.md). Consulta el [estado del proyecto](../docs/PROJECT-STATUS.md) antes de operar o presentar el sistema.
+
 La aplicación funciona en el computador principal y en los celulares del mismo Wi-Fi. **No requiere dominio ni Caddy.** La guía principal está en [LOCAL.md](LOCAL.md).
 
 ## Servicio permanente
@@ -36,7 +38,7 @@ Abre `http://192.168.1.5:3001`. Reserva la IP del servidor en el router y marca 
 ```powershell
 ./deploy/backup-db.ps1
 ./deploy/backup-db.ps1 -RetentionCount 30 -MirrorDirectory E:/RespaldosHostal
-./deploy/restore-db.ps1 -BackupFile D:/Rest-COFEE/backups/ARCHIVO.dump
+./deploy/restore-db.ps1 -BackupFile ./backups/ARCHIVO.dump
 ```
 
 El respaldo custom se valida con `pg_restore --list`, incluye una suma `.sha256` y admite una segunda ubicación mediante `BACKUP_MIRROR_DIR`. La cuenta de la tarea necesita acceso a esa ubicación.

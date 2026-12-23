@@ -114,6 +114,9 @@ jobs:
       - run: npm ci
       - run: npm run test:coverage
 
+      - name: Verify development styles from server directory
+        run: npm run test:styles
+
   security-test:
     name: Security Tests (HTTP)
     runs-on: ubuntu-latest
@@ -207,7 +210,7 @@ jobs:
       TEST_INSTANCE: e2e
       HOST: 127.0.0.1
       E2E_BASE_URL: http://127.0.0.1:3001
-      WOMPI_ENABLED: 'false'
+      WOMPI_ENABLED: "false"
       PORT: 3001
       CORS_ORIGIN: http://127.0.0.1:3001
       ADMIN_EMAIL: admin@test.local

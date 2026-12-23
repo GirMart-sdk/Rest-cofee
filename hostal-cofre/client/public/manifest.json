@@ -1,7 +1,7 @@
 {
-  "name": "Hostal Cofee",
-  "short_name": "Hostal Cofee",
-  "description": "Sistema de gestión del restaurante Hostal Cofee - Menú, pedidos y reservas",
+  "name": "Coffee TH",
+  "short_name": "Coffee TH",
+  "description": "Coffee TH - Menú digital, pedidos y reservas para restaurantes",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

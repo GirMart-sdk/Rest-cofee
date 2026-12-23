@@ -603,7 +603,7 @@ async function testRaceConditions() {
 async function run() {
   console.log('')
   console.log('========================================================')
-  console.log('  HOSTAL COFEE � Cybersecurity Attack Tests')
+  console.log('  Coffee TH � Cybersecurity Attack Tests')
   console.log('  OWASP Top 10 + Ley 1581 (Datos Personales)')
   console.log('========================================================')
   console.log(`Target: ${BASE}\n`)

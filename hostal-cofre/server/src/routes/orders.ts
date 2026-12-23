@@ -46,7 +46,7 @@ function buildOrderSummary(order: {
     mesa: 'Mesa',
   }
   return [
-    '🍽️ *Nuevo Pedido - Hostal Cofee*',
+    '🍽️ *Nuevo Pedido - Coffee TH*',
     `No. ${order.receiptNumber || 'N/A'}`,
     `Cliente: ${order.customerName}`,
     `Tel: ${order.customerPhone}`,

@@ -3,6 +3,7 @@ import { api } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import { Card, Button, Input } from '../components/ui'
 import toast from 'react-hot-toast'
+import { QRCodeSVG } from 'qrcode.react'
 
 export default function AccountPage() {
   const { user, logout } = useAuth()
@@ -179,11 +180,14 @@ export default function AccountPage() {
                   Escanea el código QR en tu app de autenticación (Google Authenticator, Authy…) o
                   ingresa la clave manualmente:
                 </p>
-                {setupSecret.otpauthUrl.includes('otpauth://') && (
+                {setupSecret.otpauthUrl.startsWith('otpauth://') && (
                   <div className="flex justify-center mb-3">
-                    <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(setupSecret.otpauthUrl)}`}
-                      alt="Código QR para configurar 2FA"
+                    <QRCodeSVG
+                      value={setupSecret.otpauthUrl}
+                      size={200}
+                      marginSize={4}
+                      role="img"
+                      title="Código QR para configurar 2FA"
                       className="w-48 h-48"
                     />
                   </div>

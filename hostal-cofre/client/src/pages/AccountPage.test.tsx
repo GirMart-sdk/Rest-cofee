@@ -102,6 +102,9 @@ describe('AccountPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Configurar 2FA' }))
 
     await waitFor(() => expect(screen.getByText('SECRET123')).toBeInTheDocument())
+    const qr = screen.getByRole('img', { name: 'Código QR para configurar 2FA' })
+    expect(qr.tagName.toLowerCase()).toBe('svg')
+    expect(document.querySelector('img[src*="qrserver"]')).toBeNull()
     fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), {
       target: { value: '123456' },
     })

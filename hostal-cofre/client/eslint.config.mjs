@@ -5,7 +5,7 @@ import globals from 'globals'
 import hooks from 'eslint-plugin-react-hooks'
 
 export default [
-  { ignores: ['dist/**', 'node_modules/**', 'coverage/**'] },
+  { ignores: ['dist/**', 'node_modules/**', 'coverage*/**'] },
   { files: ['**/*.{ts,tsx}'], languageOptions: { parser, globals: { ...globals.browser, ...globals.node }, parserOptions: { ecmaVersion: 'latest', sourceType: 'module', ecmaFeatures: { jsx: true } } },
     plugins: { '@typescript-eslint': typescript, 'react-hooks': hooks }, rules: {
       ...js.configs.recommended.rules,

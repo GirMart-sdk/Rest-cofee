@@ -1,5 +1,5 @@
 # ============================================================
-# HOSTAL COFEE - Desinstalar el servicio de Windows "HostalCofee"
+# Coffee TH - Desinstalar el servicio de Windows "HostalCofee"
 #
 # Uso (como Administrador):
 #   powershell -ExecutionPolicy Bypass -File deploy\uninstall-service.ps1

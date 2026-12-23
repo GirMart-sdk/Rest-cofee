@@ -15,6 +15,7 @@
 # Ignora los archivos de entorno que contienen secretos, pero incluye los de ejemplo.
 .env
 .env.*
+.local/
 !.env.example
 !.env.production.example
 
@@ -54,3 +55,13 @@ test-token.txt
 # Versioned local deployments
 /releases/
 /hostal-cofre/client/coverage/
+/hostal-cofre/client/coverage-voice-check/
+__pycache__/
+
+# Local one-off diagnostics and maintenance; not application entry points.
+/hostal-cofre/server/check-users.ts
+/hostal-cofre/server/clear-lockout.ts
+/hostal-cofre/server/fix-all-migrations.ts
+/hostal-cofre/server/fix-migration.cjs
+/hostal-cofre/server/test-functional.ts
+/setup-secrets.ps1

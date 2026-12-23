@@ -1,15 +1,14 @@
 # Código de Conducta
 
-[![Proyecto](https://img.shields.io/badge/Proyecto-Hostal%20Cofee--v2-brightgreen.svg)](README.md)
+[![Proyecto](https://img.shields.io/badge/Proyecto-Coffee%20TH-brightgreen.svg)](README.md)
 [![Licencia: DEVCO Propietaria](https://img.shields.io/badge/Licencia-DEVCO%20Propietaria-red.svg)](LICENSE)
-![Datos Cifrados](https://img.shields.io/badge/Datos-Cifrados-green.svg)
 
-![Actualizado](https://img.shields.io/badge/Actualizado-Agosto%202026-orange.svg)
+![Actualizado](https://img.shields.io/badge/Actualizado-Diciembre%202026-orange.svg)
 
 ---
 
 Este documento describe, en términos generales, las normas de convivencia para participar
-en el proyecto **Hostal Cofee** y su comunidad.
+en el proyecto **Coffee TH** y su comunidad.
 
 ---
 
@@ -49,7 +48,7 @@ nombre del proyecto.
 ## 5. Cómo reportar
 
 Si vives o presencias una situación contraria a este código, repórtalo a
-`conduct@hostalcofee.com` indicando lo ocurrido, las personas involucradas y, si es posible,
+`[canal de contacto pendiente de confirmar]` indicando lo ocurrido, las personas involucradas y, si es posible,
 alguna evidencia. Los reportes son **confidenciales** y no se permiten represalias contra
 quien reporta.
 

@@ -28,6 +28,8 @@ import { authenticate, requireAdmin, AuthRequest } from './middleware/auth.js'
 import { metrics } from './utils/metrics.js'
 import { logger } from './utils/logger.js'
 import { cleanupExpiredTokens } from './middleware/tokenBlacklist.js'
+import voicePilotRoutes from './routes/voice-pilot.js'
+import { stopLocalSpeech } from './services/voice-speech.service.js'
 import { swaggerSpec } from './config/swagger.js'
 import swaggerUi from 'swagger-ui-express'
 
@@ -125,6 +127,7 @@ async function main() {
         status: 'ok',
         database: 'ok',
         ...(process.env.TEST_INSTANCE === 'e2e' ? { testInstance: true } : {}),
+        ...(config.voicePilotEnabled ? { voicePilot: true } : {}),
         timestamp: new Date().toISOString(),
       })
     } catch {
@@ -151,7 +154,7 @@ async function main() {
     ...(config.nodeEnv === 'production' ? [authenticate, requireAdmin] : []),
     swaggerUi.serve,
     swaggerUi.setup(swaggerSpec, {
-      customSiteTitle: 'Hostal Cofee API Docs',
+      customSiteTitle: 'Coffee TH API Docs',
       customCss: '.swagger-ui .topbar { display: none }',
     }),
   )
@@ -170,6 +173,7 @@ async function main() {
   })
 
   app.use('/api/auth', authRoutes)
+  app.use('/api/voice-pilot', voicePilotRoutes)
   app.use('/api/menu', menuRoutes)
   app.use('/api/orders', orderRoutes)
   app.use('/api/reservations', reservationRoutes)
@@ -200,6 +204,7 @@ async function main() {
       },
       server: {
         middlewareMode: true,
+        watch: { ignored: ['**/coverage*/**', '**/test-results/**', '**/.local/**'] },
         hmr: { server: httpServer },
       },
       appType: 'spa',
@@ -244,6 +249,7 @@ async function main() {
   const shutdown = () => {
     if (stopping) return
     stopping = true
+    stopLocalSpeech()
     clearInterval(cleanupTimer)
     eventBus.close()
     const deadline = setTimeout(() => process.exit(1), 10000)

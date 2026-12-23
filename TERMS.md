@@ -1,318 +1,95 @@
-# Términos de Uso
+﻿# Términos de uso
 
-[![Proyecto](https://img.shields.io/badge/Proyecto-Hostal%20Cofee--v2-brightgreen.svg)](README.md)
-![Tipo](https://img.shields.io/badge/Tipo-Documento%20Legal-yellow.svg)
-[![Licencia: DEVCO Propietaria](https://img.shields.io/badge/Licencia-DEVCO%20Propietaria-red.svg)](LICENSE)
-![Actualizado](https://img.shields.io/badge/Actualizado-Agosto%202026-orange.svg)
-![Responsabilidad](https://img.shields.io/badge/Responsabilidad-Usuario-blue.svg)
-![Datos Cifrados](https://img.shields.io/badge/Datos-Cifrados-green.svg)
+Última actualización: 23 de diciembre de 2026.
 
-![Actividad Prohibida](https://img.shields.io/badge/Actividad-Prohibida-red.svg)
-![Garantía](<https://img.shields.io/badge/Garantía-Sin%20Garantía%20(AS%20IS)-yellow.svg>)
-![Terminación](https://img.shields.io/badge/Terminación-Por%20Violación-red.svg)
+Versión: 2026-12-23.2.
 
----
+## Quién presta el servicio
 
-**Última actualización**: 08 de agosto de 2026
+Coffee TH es el software que utiliza el establecimiento para mostrar el menú, recibir pedidos y reservas y gestionar su operación. El establecimiento es responsable de la oferta gastronómica, atención, precios y condiciones comerciales. Su identidad legal y contacto deben estar disponibles antes de contratar.
 
-## 0. Resumen — Lo esencial
+Estos términos explican el uso de la aplicación. No sustituyen la [Política de privacidad](/privacidad), una autorización de datos cuando sea necesaria ni los derechos obligatorios del consumidor. La licencia del software se acuerda con su titular por separado.
 
-> - **Aceptación**: al usar el Servicio aceptas estos Términos; si no estás de acuerdo, no lo uses.
-> - **Cuenta**: eres responsable de tus credenciales; la información falsa o el fraude pueden causar la suspensión de tu cuenta.
-> - **Pagos**: se procesan por terceros (Wompi); no almacenamos datos de tarjetas.
-> - **Prohibido**: acceso no autorizado, bots/scrapers, malware, fraude e ingeniería inversa.
-> - **Sin garantías**: el Servicio se provee "TAL CUAL"; responsabilidad máxima limitada al monto pagado en los últimos 12 meses.
-> - **Ley aplicable**: República de Colombia.
+## Alcance local y acceso por Internet
 
----
+Estas condiciones cubren la consulta del menú, las cuentas, pedidos y reservas, tanto desde la red del establecimiento como desde una dirección pública que este habilite. Las funciones y medios de pago disponibles dependen de cada instalación. Que una página pueda abrirse por Internet no significa que exista entrega, soporte o contratación en todos los países.
 
-## 1. Aceptación de Términos
+El personal utiliza las funciones administrativas según los permisos asignados. El acceso a la web no otorga permisos de administración ni una licencia para revender el software. Esta versión no se presenta como un mercado de múltiples vendedores, una suscripción SaaS ni un servicio de facturación electrónica.
 
-Al acceder y utilizar la plataforma Hostal Cofee (el "Servicio"), usted acepta estar sujeto a estos Términos de Uso. Si no está de acuerdo con alguno de estos términos, no utilice el Servicio.
+## Información previa y confirmación
 
----
+Puedes consultar estos términos y la política de privacidad antes de facilitar información o confirmar una operación. La página permite guardar una copia del texto y muestra su versión. Esa copia es información general; no sustituye el comprobante de un pedido ni acredita por sí sola que aceptaste unas condiciones.
 
-## 2. Descripción del Servicio
+Antes de enviar un pedido o una reserva, revisa el resumen y corrige los datos necesarios. El establecimiento debe informar quién contrata contigo, las características de la oferta, moneda, total, cargos, forma de atención y condiciones particulares. Cualquier aceptación que corresponda debe solicitarse de forma clara; el silencio, una casilla premarcada o la simple navegación no sustituyen las decisiones que legalmente deban expresarse.
 
-Hostal Cofee es una plataforma de gestión de restaurante que ofrece:
+Una autorización de publicidad o de tratamiento de datos para fines adicionales debe solicitarse por separado. Consultar estos documentos no constituye por sí solo un registro de aceptación contractual ni de autorizaciones.
 
-- Menú digital y pedidos en línea
-- Sistema de reservas de mesas
-- Procesamiento de pagos
-- Panel de administración
+## Uso de la aplicación y cuentas
 
----
+Puedes consultar el menú y utilizar las funciones disponibles en esta instalación. Una cuenta puede ser necesaria para ciertas operaciones. Proporciona información correcta y mantén tus credenciales y códigos de autenticación en privado.
 
-## 3. Elegibilidad
+No accedas a cuentas ajenas, suplantes a otra persona, introduzcas programas maliciosos ni interfieras deliberadamente con el servicio. Si detectas un error o un acceso desconocido, informa al establecimiento.
 
-Para utilizar el Servicio, usted debe:
+Las operaciones de menores requieren la intervención de su representante cuando corresponda. Estos términos no establecen una edad universal de capacidad contractual.
 
-- Ser mayor de 18 años o tener autorización de un padre/tutor
-- Tener capacidad legal para celebrar contratos vinculantes
-- Proporcionar información precisa y completa al registrarse
-- Mantener la confidencialidad de sus credenciales de acceso
+Si utilizas un equipo compartido, cierra sesión al terminar. No publiques contraseñas, códigos de acceso ni datos personales de terceros. Las automatizaciones o integraciones necesitan autorización cuando accedan a funciones restringidas o puedan afectar la disponibilidad, seguridad o derechos de otras personas.
 
----
+## Pedidos, precios y pagos
 
-## 4. Cuenta de Usuario
+Revisa productos, cantidades, mesa o dirección, observaciones y total antes de confirmar. La disponibilidad y la aceptación del pedido dependen del establecimiento. Cualquier corrección de precio o disponibilidad posterior debe comunicarse para acordar la solución; no autoriza un cobro adicional unilateral.
 
-### 4.1 Registro
+Las condiciones de impuestos, recargos, entrega y medios de pago deben informarse antes de contratar. El establecimiento debe completar estas condiciones; esta versión no inventa tarifas ni garantiza que todos los conceptos estén incluidos.
 
-- Usted es responsable de mantener la confidencialidad de su contraseña
-- Usted es responsable de todas las actividades que ocurran bajo su cuenta
-- Notifique inmediatamente cualquier uso no autorizado
+La interfaz actual muestra importes en pesos colombianos (COP). No se presume una conversión de divisas ni cobertura internacional. En pedidos a domicilio, revisa que la dirección esté dentro de la zona ofrecida y el costo de entrega informado. Las imágenes son una referencia de presentación y no sustituyen la descripción del producto ni las obligaciones sobre la información de la oferta.
 
-### 4.2 Terminación
+Crear un pedido no acredita su pago. El personal registra los cobros locales; los pagos online solo están disponibles cuando el proveedor esté habilitado y los confirme. La aplicación no solicita números completos de tarjeta o códigos de seguridad.
 
-Nos reservamos el derecho de suspender o terminar su cuenta si:
+## Cancelaciones, devoluciones y reservas
 
-- Viola estos Términos de Uso
-- Proporciona información falsa o engañosa
-- Realiza actividades fraudulentas o ilegales
-- Incumple políticas del Servicio
+Solicita cambios o cancelaciones al establecimiento lo antes posible. Su posibilidad depende del estado del pedido y de las condiciones informadas, sin limitar derechos legales aplicables. El establecimiento debe definir el procedimiento, medio y plazos de devolución antes de operar; no se promete un reembolso automático.
 
----
+Los derechos de retracto, reversión de pagos u otras protecciones dependen de la ley aplicable, el medio de contratación y el producto o servicio. Pueden existir excepciones, por ejemplo para determinados productos perecederos; no se anuncia un plazo universal ni se rechaza un derecho sin evaluar el caso. El establecimiento debe explicar el procedimiento que corresponda antes de la contratación.
 
-## 5. Pedidos y Pagos
+Las reservas dependen de capacidad, horario y confirmación. Revisa fecha, hora y número de personas. El establecimiento debe informar previamente cualquier tolerancia de llegada, depósito o condición de cancelación; esta versión no fija penalizaciones ni cancelaciones automáticas por retraso.
 
-### 5.1 Proceso de Pedido
+## Disponibilidad y servicios de terceros
 
-- Los precios están sujetos a cambio sin previo aviso
-- La disponibilidad de artículos está sujeta a cambio
-- Nos reservamos el derecho de rechazar pedidos
+La instalación local requiere que el servidor y la red del establecimiento estén disponibles. El acceso público requiere además conexión a Internet y una configuración de publicación segura con HTTPS. Disponer de estos términos no habilita ni certifica esa configuración.
 
-### 5.2 Pagos
+Puede haber interrupciones por mantenimiento o fallos; no se promete disponibilidad permanente, un acuerdo de nivel de servicio ni atención automática fuera del horario informado. Si falla la conexión, comprueba el estado de la operación con el establecimiento antes de repetirla.
 
-- Los pagos se procesan a través de terceros (Wompi)
-- No almacenamos datos de tarjetas de crédito
-- Los precios incluyen impuestos aplicables
+Wompi, WhatsApp y el proveedor de correo intervienen solo en las funciones configuradas o al elegir abrir sus servicios. Sus propias condiciones pueden aplicarse. La existencia de un enlace no demuestra que la integración esté habilitada o que un mensaje o pago se haya completado.
 
-### 5.3 Cancelaciones
+Las funciones de voz o IA del piloto son experimentales y están separadas de la operación pública. Sus borradores requieren revisión y confirmación; no deben interpretarse como cobros, reservas confirmadas ni asesoramiento profesional. El uso de proveedores externos y sus implicaciones sobre datos se explica en la política de privacidad.
 
-- Los pedidos pueden cancelarse antes de ser procesados
-- Una vez en preparación, las cancelaciones pueden no ser posibles
-- Los reembolsos se procesan según la política del restaurante
+## Contenido y propiedad intelectual
 
----
+El software, las marcas, fotografías, textos y componentes de terceros pertenecen a sus respectivos titulares y conservan sus licencias. Utilizar la web permite interactuar con las funciones ofrecidas; no transfiere la propiedad de esos recursos.
 
-## 6. Reservas
+Las observaciones que envíes se utilizan para gestionar la operación y atender incidencias, conforme a la política de privacidad. No conceden una autorización general para publicar tus datos, utilizarlos en publicidad o reutilizarlos para otras finalidades.
 
-### 6.1 Política de Reservas
+## Responsabilidad y atención de problemas
 
-- Las reservas están sujetas a disponibilidad
-- Llegadas tardías superiores a 15 minutos pueden resultar en cancelación
-- El número de comensales debe ser preciso
+Si una operación falla o parece duplicada, verifica su estado con el personal antes de repetir un cobro. Conserva la referencia del pedido y describe el problema sin enviar contraseñas ni datos completos de tarjeta.
 
-### 6.2 No-Show
+El establecimiento debe gestionar incidencias y reclamaciones según las obligaciones aplicables. Estos términos no excluyen garantías legales, no imponen una renuncia general a indemnización ni obligan al consumidor a un arbitraje no acordado válidamente. Las autoridades y vías de reclamación que reconozca la ley permanecen disponibles.
 
-- Las reservas no reclamadas después de 15 minutos pueden ser canceladas
-- Los clientes con historial de no-show pueden tener restricciones
+Una restricción de cuenta por uso indebido debe ser proporcionada y atenderse por el canal del establecimiento. La suspensión no elimina obligaciones pendientes ni autoriza la eliminación indiscriminada de datos.
 
----
+La responsabilidad de cada parte se determina por sus actuaciones y la normativa aplicable. No se garantiza que el servicio esté libre de todo error, pero tampoco se utiliza una cláusula de disponibilidad para excluir las obligaciones sobre seguridad, atención, calidad o reparación que correspondan.
 
-## 7. Contenido del Usuario
+## Contacto, ley aplicable y cambios
 
-### 7.1 Responsabilidad
+Utiliza el contacto del establecimiento publicado en esta página para consultas sobre pedidos, reservas o estos términos. También puedes presentar tu consulta directamente al establecimiento.
 
-Usted es responsable del contenido que publica, incluyendo:
+Para la operación prevista en Colombia se aplican las normas colombianas, sin desplazar protecciones obligatorias de otra jurisdicción cuando correspondan. El establecimiento debe comunicar cambios relevantes antes de aplicarlos; las operaciones ya acordadas mantienen las condiciones que legalmente les correspondan.
 
-- Comentarios y reseñas
-- Información de perfil
-- Solicitudes especiales
+Los cambios deben identificar su fecha y versión y, cuando corresponda, solicitar una nueva aceptación. No se aplican retroactivamente para eliminar derechos adquiridos. Si una cláusula resulta inaplicable, las restantes se interpretan conforme a la ley y a los derechos obligatorios del usuario.
 
-### 7.2 Prohibiciones
+Consulta la [Política de privacidad](/privacidad) para conocer el tratamiento de datos y el procedimiento de ejercicio de derechos.
 
-No está permitido publicar:
+## Referencias de protección al consumidor
 
-- Contenido ofensivo, difamatorio o ilegal
-- Información personal de terceros sin consentimiento
-- Spam o contenido comercial no solicitado
-- Información falsa o engañosa
+Para la operación colombiana, consulta el [Estatuto del Consumidor, Ley 1480 de 2011](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306) y la [Superintendencia de Industria y Comercio](https://www.sic.gov.co/). Como referencia para ventas a distancia sujetas a normativa europea, consulta la [información oficial de Your Europe](https://europa.eu/youreurope/business/selling-in-eu/selling-goods-services/ecommerce-distance-selling/).
 
----
-
-## 8. Propiedad Intelectual
-
-### 8.1 Nuestros Derechos
-
-El Servicio y su contenido original, características y funcionalidad son propiedad de Hostal Cofee y están protegidos por derechos de autor, marcas registradas y otras leyes de propiedad intelectual.
-
-### 8.2 Licencia de Uso
-
-Le otorgamos una licencia limitada, no exclusiva, revocable para:
-
-- Acceder y utilizar el Servicio para su uso personal
-- Realizar pedidos y reservas
-- Acceder a su información de cuenta
-
-### 8.3 Restricciones
-
-No está permitido:
-
-- Copiar, modificar o distribuir el Servicio
-- Realizar ingeniería inversa del código fuente
-- Usar el Servicio para fines comerciales no autorizados
-- Eliminar avisos de propiedad intelectual
-
----
-
-## 9. Actividades Prohibidas
-
-Al utilizar el Servicio, usted acepta NO:
-
-- Violar leyes o regulaciones aplicables
-- Interferir con el funcionamiento del Servicio
-- Acceder a cuentas de otros usuarios sin autorización
-- Usar el Servicio para estafar o defraudar
-- Cargar malware o código dañino
-- Intentar obtener acceso no autorizado a sistemas
-- Usar bots, scrapers u otros medios automatizados
-- Sobrecargar la infraestructura del Servicio
-
----
-
-## 10. Limitación de Responsabilidad
-
-### 10.1 Exclusión de Garantías
-
-EL SERVICIO SE PROPORCIONA "TAL CUAL" Y "SEGÚN DISPONIBILIDAD" SIN GARANTÍAS DE NINGÚN TIPO, EXPRESAS O IMPLÍCITAS.
-
-### 10.2 Limitación de Daños
-
-EN NINGÚN CASO SEREMOS RESPONSABLES POR:
-
-- Daños indirectos, incidentales, especiales o consecuentes
-- Pérdida de beneficios o datos
-- Interrupción del negocio
-- Daños por uso no autorizado de su cuenta
-
-### 10.3 Responsabilidad Máxima
-
-NUESTRA RESPONSABILIDAD TOTAL NO EXCEDERÁ EL MONTO PAGADO POR USTED EN LOS ÚLTIMOS 12 MESES.
-
----
-
-## 11. Indemnización
-
-Usted acepta indemnificar y mantener indemne a Hostal Cofee de reclamaciones, daños, pérdidas y gastos (incluyendo honorarios legales) que surjan de:
-
-- Su uso del Servicio
-- Violación de estos Términos
-- Violación de derechos de terceros
-- Contenido que usted publique
-
----
-
-## 12. Enlaces a Terceros
-
-El Servicio puede contener enlaces a sitios web de terceros. No somos responsables del contenido o prácticas de privacidad de dichos sitios.
-
----
-
-## 13. Modificaciones
-
-Nos reservamos el derecho de modificar estos Términos en cualquier momento.
-
-Los cambios significativos se notificarán a través de:
-
-- Correo electrónico a usuarios registrados
-- Aviso en el Servicio
-- Actualización de la fecha de "Última actualización"
-
-El uso continuado del Servicio después de los cambios constituye aceptación de los nuevos Términos.
-
----
-
-## 14. Terminación
-
-Podemos terminar o suspender su acceso al Servicio inmediatamente, sin previo aviso, por cualquier motivo, incluyendo el incumplimiento de estos Términos.
-
-Tras la terminación:
-
-- Su derecho a usar el Servicio cesa inmediatamente
-- Podemos eliminar su cuenta y datos
-- Las disposiciones que por su naturaleza deban sobrevivir, sobrevivirán
-
----
-
-## 15. Ley Aplicable
-
-Estos Términos se regirán e interpretarán de acuerdo con las leyes de la **República de Colombia**, sin consideración a sus principios de conflicto de leyes.
-
----
-
-## 16. Resolución de Disputas
-
-### 16.1 Negociación Informal
-
-Antes de presentar una reclamación formal, usted acepta intentar resolver la disputa mediante negociación informal contactándonos a través de legal@hostalcofee.com.
-
-### 16.2 Arbitraje
-
-Cualquier disputa no resuelta mediante negociación será resuelta mediante arbitraje vinculante de acuerdo con las reglas del **Centro de Arbitraje y Conciliación de la Cámara de Comercio de Bogotá**.
-
-### 16.3 Excepciones
-
-Las siguientes disputas no estarán sujetas a arbitraje:
-
-- Reclamaciones de propiedad intelectual
-- Solicitudes de medida cautelar
-- Reclamaciones ante tribunales de menor cuantía
-
----
-
-## 17. Disposiciones Generales
-
-### 17.1 Integridad del Acuerdo
-
-Estos Términos constituyen el acuerdo completo entre usted y nosotros.
-
-### 17.2 Separabilidad
-
-Si alguna disposición de estos Términos es considerada inaplicable, las disposiciones restantes continuarán en vigor.
-
-### 17.3 Renuncia
-
-La falta de ejercicio de algún derecho no constituirá una renuncia a dicho derecho.
-
-### 17.4 Cesión
-
-No puede ceder sus derechos bajo estos Términos sin nuestro consentimiento previo por escrito.
-
----
-
-## 18. Cambios en el Servicio
-
-Nos reservamos el derecho de modificar, suspender o discontinuar el Servicio (o cualquier parte del mismo) en cualquier momento sin previo aviso.
-
-No seremos responsables ante usted o terceros por cualquier modificación, suspensión o discontinuación del Servicio.
-
----
-
-## 19. Contacto
-
-Si tiene preguntas sobre estos Términos de Uso:
-
-- **Email**: legal@hostalcofee.com
-- **Asunto**: [Terms Inquiry]
-- **Tiempo de respuesta**: 5 días hábiles
-
----
-
-## 20. Aceptación
-
-Al utilizar el Servicio, usted confirma que ha leído, comprendido y acepta estar sujeto a estos Términos de Uso.
-
----
-
-## Licencia
-
-[![Licencia: DEVCO Propietaria](https://img.shields.io/badge/Licencia-DEVCO%20Propietaria-red.svg)](LICENSE)
-
-Este proyecto se distribuye bajo una **Licencia de Uso Propietario DEVCO - Versión Comercial**.
-Copyright (c) 2026 **GirMart-SDK**. Todos los derechos reservados.
-
-Prohibida la reproducción total o parcial sin autorización expresa por escrito.
-Para más detalles, consulte el archivo [LICENSE](LICENSE).
-
-Si tiene entre 13 y 17 años, garantiza que tiene el consentimiento de sus padres o tutores para utilizar el Servicio.
+El establecimiento debe adaptar sus condiciones a los lugares donde opere y a los productos que ofrezca. Estas referencias no convierten la aplicación en un servicio autorizado para todos los países ni sustituyen la revisión de sus condiciones concretas.

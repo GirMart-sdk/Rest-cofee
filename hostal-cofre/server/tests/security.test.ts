@@ -560,7 +560,7 @@ async function testTwoFactor() {
 // RUN ALL
 // ============================================================
 async function run() {
-  console.log('🔒 HOSTAL COFEE — Security Test Suite')
+  console.log('🔒 Coffee TH — Security Test Suite')
   console.log('═'.repeat(50))
   console.log(`Target: ${BASE}`)
 

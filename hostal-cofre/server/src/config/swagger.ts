@@ -11,10 +11,10 @@ const options: swaggerJsdoc.Options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'Hostal Cofee API',
+      title: 'Coffee TH API',
       version: '1.0.0',
-      description: 'API REST para el sistema de gestión del restaurante Hostal Cofee',
-      contact: { name: 'Hostal Cofee Team' },
+      description: 'API REST para el sistema de gestión del restaurante Coffee TH',
+      contact: { name: 'Coffee TH Team' },
     },
     servers: [{ url: '/', description: 'API base' }],
     components: {

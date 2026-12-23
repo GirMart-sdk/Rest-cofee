@@ -40,7 +40,7 @@ vi.mock('./services/api', () => ({
         return { data: { data: { totalSales: 0, totalOrders: 0, dailyBreakdown: [] } } }
       if (url === '/health') return { data: { status: 'ok' } }
       if (url === '/metrics') return { data: { data: null } }
-      if (url === '/config/restaurant') return { data: { data: { name: 'Hostal Cofre' } } }
+      if (url === '/config/restaurant') return { data: { data: { name: 'Coffee TH' } } }
       if (url === '/payments/status') return { data: { data: { enabled: false } } }
       if (url === '/auth/2fa/status') return { data: { data: { enabled: false } } }
       return { data: { data: [] } }
@@ -58,8 +58,8 @@ describe('all application routes load their real page', () => {
     ['/carrito', 'Tu carrito está vacío'],
     ['/cuenta', 'Mi Cuenta'],
     ['/cuenta/seguridad', 'Pregunta de seguridad'],
-    ['/privacidad', 'Política de Privacidad'],
-    ['/terminos', 'Términos de Uso'],
+    ['/privacidad', 'Privacidad y protección de datos'],
+    ['/terminos', 'Términos de uso'],
     ['/pagos/respuesta', 'Estado del pago'],
     ['/reset-password', 'Nueva contraseña'],
     ['/admin', 'Panel de Administración'],

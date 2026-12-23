@@ -36,7 +36,7 @@ const router = Router()
 const PASSWORD_REGEX =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};:'"\\|,.<>/?]).{8,}$/
 
-const TWO_FACTOR_ISSUER = 'Hostal Cofre'
+const TWO_FACTOR_ISSUER = 'Coffee TH'
 const TWO_FACTOR_PENDING_EXPIRY = '5m'
 
 // Hash real generado una sola vez: evita la diferencia de tiempo de respuesta

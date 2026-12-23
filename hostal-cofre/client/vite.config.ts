@@ -14,6 +14,7 @@ export default defineConfig({
     },
   },
   server: {
+    watch: { ignored: ['**/coverage*/**', '**/test-results/**', '**/.local/**'] },
     port: 5173,
     proxy: {
       '/api': {

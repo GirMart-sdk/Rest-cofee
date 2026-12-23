@@ -1,21 +1,20 @@
 # Política de Seguridad
 
-[![Proyecto](https://img.shields.io/badge/Proyecto-Hostal%20Cofee--v2-brightgreen.svg)](README.md)
+[![Proyecto](https://img.shields.io/badge/Proyecto-Coffee%20TH-brightgreen.svg)](README.md)
 ![Clasificación](https://img.shields.io/badge/Clasificación-Confidencial-red.svg)
 [![Licencia: DEVCO Propietaria](https://img.shields.io/badge/Licencia-DEVCO%20Propietaria-red.svg)](LICENSE)
-![Actualizado](https://img.shields.io/badge/Actualizado-Agosto%202026-orange.svg)
-![Datos Cifrados](https://img.shields.io/badge/Datos-Cifrados-green.svg)
+![Actualizado](https://img.shields.io/badge/Actualizado-Diciembre%202026-orange.svg)
 
 ---
 
-> Este documento resume, en términos generales, la **política de seguridad** de Hostal Cofee:
+> Este documento resume, en términos generales, la **política de seguridad** de Coffee TH:
 > compromisos del proyecto, cómo se protege la información y cómo reportar una vulnerabilidad.
 
 ---
 
 ## 1. Nuestro compromiso
 
-La seguridad es una prioridad en Hostal Cofee. Nos comprometemos a:
+La seguridad es una prioridad en Coffee TH. Nos comprometemos a:
 
 - Proteger la información de clientes, usuarios y del sistema.
 - Responder a los incidentes de seguridad con rapidez y seriedad.
@@ -32,8 +31,8 @@ En términos generales:
 - **Sesiones**: sesiones seguras, renovables y revocables.
 - **Roles**: cada persona accede únicamente a lo que le corresponde.
 - **Datos**: se valida lo que entra al sistema y no se exponen datos sensibles.
-- **Comunicaciones**: acceso en producción mediante conexiones seguras (HTTPS).
-- **Respaldos**: copias de seguridad cifradas y protegidas.
+- **Comunicaciones**: HTTP en la LAN privada prevista; HTTPS para despliegues externos o cuando esté configurado.
+- **Respaldos**: copias con verificación y restauración documentadas; el cifrado del almacenamiento debe configurarse y comprobarse por separado.
 - **Supervisión**: registro de eventos importantes para detectar incidentes a tiempo.
 
 ## 3. Reportar una vulnerabilidad
@@ -41,7 +40,7 @@ En términos generales:
 Usa el **canal único** de reportes. No publiques ni explotes una vulnerabilidad antes de
 reportarla.
 
-**Correo:** `security@hostalcofee.com`
+**Correo:** `[canal de contacto pendiente de confirmar]`
 
 En tu reporte incluye, si es posible:
 
@@ -90,16 +89,7 @@ El proyecto responde según la gravedad del incidente:
 
 ## 7. Contacto
 
-| Propósito                | Correo                               |
-| ------------------------ | ------------------------------------ |
-| Reportar vulnerabilidad  | `security@hostalcofee.com`           |
-| Preguntas de seguridad   | `security-questions@hostalcofee.com` |
-| Emergencias de seguridad | `security-emergency@hostalcofee.com` |
-
-## 8. Aceptación
-
-Al usar Hostal Cofee aceptas cumplir esta política: reportar vulnerabilidades por el canal
-establecido, no divulgar información de seguridad y someterte a las auditorías que se requieran.
+El responsable del proyecto debe confirmar un canal privado de seguridad antes de la presentación pública. Los correos de ejemplo anteriores se retiraron porque no se ha acreditado su funcionamiento. Solicita el contacto al mantenedor; no publiques credenciales ni detalles de una vulnerabilidad en incidencias públicas.
 
 ---
 

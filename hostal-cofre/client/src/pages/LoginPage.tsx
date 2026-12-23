@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { Input, Button } from '../components/ui'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
+import LegalNotice from '../components/legal/LegalNotice'
 
 export default function LoginPage() {
   const [isRegister, setIsRegister] = useState(false)
@@ -111,6 +112,7 @@ export default function LoginPage() {
                 />
               </>
             )}
+            {!twoFactorPending && <LegalNotice context="account" />}
             <Button type="submit" size="lg" className="w-full" disabled={loading}>
               {loading
                 ? 'Procesando...'

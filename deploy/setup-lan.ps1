@@ -16,7 +16,7 @@ foreach ($Name in $Settings.Keys) {
 }
 [IO.File]::WriteAllText($EnvPath, $Content, [Text.UTF8Encoding]::new($false))
 if (-not (Get-NetFirewallRule -Name 'HostalCofee-LAN' -ErrorAction SilentlyContinue)) {
-    New-NetFirewallRule -Name 'HostalCofee-LAN' -DisplayName 'Hostal Cofre - red local' -Direction Inbound -Action Allow -Protocol TCP -LocalPort $Port -Profile Private -RemoteAddress LocalSubnet | Out-Null
+    New-NetFirewallRule -Name 'HostalCofee-LAN' -DisplayName 'Coffee TH - red local' -Direction Inbound -Action Allow -Protocol TCP -LocalPort $Port -Profile Private -RemoteAddress LocalSubnet | Out-Null
 } else {
     Get-NetFirewallRule -Name 'HostalCofee-LAN' | Get-NetFirewallPortFilter | Set-NetFirewallPortFilter -LocalPort $Port | Out-Null
 }

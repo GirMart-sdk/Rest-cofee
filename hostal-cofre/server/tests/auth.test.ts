@@ -242,7 +242,7 @@ describe('2FA TOTP', () => {
     const { otpauthUrl, secret } = await setupTwoFactor(email)
     expect(secret).toBeTruthy()
     expect(otpauthUrl).toContain('otpauth://totp/')
-    expect(otpauthUrl).toContain('Hostal%20Cofre')
+    expect(otpauthUrl).toContain('Coffee%20TH')
   })
 
   it('should enable 2FA with a valid code', async () => {

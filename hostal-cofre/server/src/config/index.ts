@@ -51,6 +51,22 @@ if (process.env.TEST_INSTANCE === 'e2e' && !new URL(env.DATABASE_URL).pathname.e
   throw new Error('E2E requires an isolated _test database')
 
 const JWT_MIN_LENGTH = 32
+
+const voicePilotEnabled = process.env.VOICE_PILOT_ENABLED === 'true'
+if (voicePilotEnabled) {
+  const target = new URL(env.DATABASE_URL)
+  if (
+    env.NODE_ENV !== 'development' ||
+    env.HOST !== '127.0.0.1' ||
+    target.hostname !== '127.0.0.1' ||
+    target.port !== '55440' ||
+    target.pathname !== '/coffee_th_voice_test'
+  ) {
+    throw new Error(
+      'El piloto de voz exige desarrollo, loopback y la base aislada coffee_th_voice_test:55440. Usa npm run dev:voice.',
+    )
+  }
+}
 const JWT_PLACEHOLDER_PATTERN =
   /change[-_\s]?me|your[-_\s]?(secret|password|key)|reemplaza|cambia[-_\s]?esta|placeholder|example[-_\s]?(secret|key)|tu[-_\s]?clave|test[-_\s]?secret/i
 
@@ -85,6 +101,7 @@ function getJwtSecret(): string {
 }
 
 export const config = {
+  voicePilotEnabled,
   port: env.PORT,
   host: env.HOST,
   nodeEnv: env.NODE_ENV,
@@ -119,7 +136,7 @@ export const config = {
   clientEmail: process.env.CLIENT_EMAIL || '',
   clientPassword: process.env.CLIENT_PASSWORD || '',
   restaurant: {
-    name: process.env.RESTAURANT_NAME || 'Hostal Cofre',
+    name: process.env.RESTAURANT_NAME || 'Coffee TH',
     nit: process.env.RESTAURANT_NIT || '',
     phone: process.env.RESTAURANT_PHONE || '',
     address: process.env.RESTAURANT_ADDRESS || '',

@@ -9,6 +9,7 @@ import { Button, Input } from '../ui'
 import { getErrorMessage } from '../../utils/errors'
 import { FiCheck } from 'react-icons/fi'
 import toast from 'react-hot-toast'
+import LegalNotice from '../legal/LegalNotice'
 
 const TIMES = [
   '12:00',
@@ -267,6 +268,7 @@ export default function ReservationForm() {
             )}
           </div>
           <p className="text-gray-500 mb-6">El restaurante revisará y confirmará tu reserva</p>
+          <LegalNotice context="reservation" />
           <div className="flex gap-4 max-w-md mx-auto">
             <Button variant="outline" className="flex-1" onClick={() => setStep('table')}>
               Volver

@@ -1,268 +1,91 @@
-# Política de Privacidad
+﻿# Privacidad y protección de datos
 
-[![Proyecto](https://img.shields.io/badge/Proyecto-Hostal%20Cofee--v2-brightgreen.svg)](README.md)
-![Tipo](https://img.shields.io/badge/Tipo-Documento%20Legal-yellow.svg)
-[![Licencia: DEVCO Propietaria](https://img.shields.io/badge/Licencia-DEVCO%20Propietaria-red.svg)](LICENSE)
-![Actualizado](https://img.shields.io/badge/Actualizado-Agosto%202026-orange.svg)
-![Venta de Datos](https://img.shields.io/badge/Venta%20de%20Datos-Nunca-red.svg)
-![Derechos del Usuario](https://img.shields.io/badge/Derechos-Garantizados-blue.svg)
-![Datos Cifrados](https://img.shields.io/badge/Datos-Cifrados-green.svg)
+Última actualización: 23 de diciembre de 2026.
 
----
+Versión: 2026-12-23.2.
 
-**Última actualización**: 08 de agosto de 2026
+## Responsable y contacto
 
-## 0. Resumen — Lo esencial
+El establecimiento que opera Coffee TH decide para qué y cómo utiliza los datos. El nombre comercial y los datos de contacto disponibles se muestran en esta página. El desarrollador del software no se convierte por ese solo hecho en responsable de los datos del restaurante.
 
-> - **Nunca vendemos tus datos personales a terceros.**
-> - **Qué recopilamos**: datos de cuenta (nombre, email, contraseña hasheada con bcrypt), pedidos, reservas y datos de uso.
-> - **Pagos**: procesados por terceros (Wompi); **no almacenamos datos de tarjetas**.
-> - **Seguridad**: cifrado en tránsito (HTTPS/TLS), contraseñas con bcrypt, acceso por menor privilegio.
-> - **Tus derechos**: acceder, rectificar, eliminar, portabilidad, oponerse y retirar consentimiento (`privacy@hostalcofee.com`, respuesta en 30 días).
+Para conocer la identidad legal del responsable y sus datos de contacto, consulta al establecimiento por los canales publicados o directamente en el local.
 
----
+## Datos que utiliza el servicio
 
-## 1. Introducción
+- **Cuenta:** nombre, correo, contraseña protegida mediante hash y configuración de seguridad. Si configuras una pregunta de recuperación o autenticación en dos pasos, se conservan los datos necesarios para esas funciones.
+- **Pedidos y cobros:** productos, cantidades, mesa o modalidad de entrega, contacto o dirección cuando se soliciten, observaciones e información de la transacción. La aplicación no solicita ni almacena números completos de tarjeta o códigos de seguridad.
+- **Reservas:** nombre y contacto, fecha, hora, comensales, mesa y observaciones proporcionadas.
+- **Seguridad y operación:** IP, navegador, ruta solicitada, fecha, resultado y duración de solicitudes; intentos de acceso y acciones administrativas. Estos registros sirven para soporte y auditoría, no son una medición del tiempo que lees una página.
 
-Hostal Cofee ("nosotros", "nuestro") opera la plataforma Hostal Cofee (el "Servicio"). Esta Política de Privacidad informa sobre nuestras políticas relacionadas con la recopilación, uso y divulgación de información personal cuando utiliza nuestro Servicio.
+Facilita solo los datos necesarios. No escribas documentos de identidad, contraseñas ni información médica en las observaciones. Si necesitas comunicar una alergia u otra información de salud, puedes hacerlo directamente al personal; cualquier registro de datos sensibles requiere el tratamiento y la autorización que correspondan.
 
-Al utilizar el Servicio, usted acepta la recopilación y uso de información de acuerdo con esta política.
+## Finalidades y autorización
 
----
+Los datos permiten gestionar cuentas, atender pedidos y reservas, registrar cobros, mantener la seguridad y responder solicitudes. Los campos necesarios para una operación deben indicarse al recogerlos; sin ellos puede no ser posible completar esa operación.
 
-## 2. Información que Recopilamos
+Consultar esta política o navegar por la web no equivale a autorizar cualquier tratamiento. Cuando la ley exija autorización, el establecimiento debe solicitarla de forma previa e informada, conservar su prueba y permitir su revocación en los casos aplicables. La publicidad requiere una decisión separada; no se incorpora al aceptar un pedido.
 
-### 2.1 Información de Cuenta
+Para la operación prevista en Colombia se toma como marco la Ley 1581 de 2012 y su reglamentación. Si otra legislación resulta aplicable, el responsable debe identificar y documentar la base jurídica correspondiente para cada finalidad. No existe una autorización general para utilizar los datos con fines nuevos.
 
-Cuando crea una cuenta, recopilamos:
+## Cookies y almacenamiento en tu dispositivo
 
-- Nombre completo
-- Dirección de correo electrónico
-- Número de teléfono (opcional)
-- Contraseña (almacenada de forma hasheada con bcrypt)
+- **Sesión:** la cookie propia hostal_refresh permite renovar el acceso; es HttpOnly y SameSite=Lax. Su duración predeterminada es de siete días y puede cambiar según la instalación. El atributo Secure se utiliza cuando la configuración exige HTTPS. En el piloto de voz se usa una cookie separada.
+- **Carrito y preferencias:** el navegador guarda productos, modalidad de pedido, zona de entrega, idioma y, en administración, la vista de reportes. El almacenamiento local permanece hasta que se borra o la aplicación lo actualiza; no tiene un vencimiento automático general.
+- **Continuidad del pedido:** el almacenamiento de sesión conserva referencias para evitar envíos duplicados y permisos limitados para consultar un pedido. Normalmente termina al cerrar la pestaña, aunque el navegador puede recuperarlo al restaurar la sesión.
+- **Caché de la aplicación:** cuando el navegador lo permite, se conservan archivos de la interfaz para facilitar su carga. El service worker no guarda respuestas de la API en esa caché.
 
-### 2.2 Información de Pedidos
+La versión revisada no incorpora herramientas de publicidad ni analítica de terceros. Las fuentes tipográficas se sirven desde la propia aplicación. Antes de añadir seguimiento o almacenamiento opcional que requiera consentimiento, deben ofrecerse opciones de aceptación y rechazo y una forma de cambiar la decisión; no debe activarse antes de esa elección.
 
-Cuando realiza un pedido, recopilamos:
+Puedes cerrar sesión y borrar cookies, almacenamiento local y caché desde los ajustes del navegador. Esto puede vaciar el carrito o interrumpir una sesión y no elimina los pedidos o registros que el establecimiento conserve en su servidor.
 
-- Dirección de entrega
-- Método de pago (procesado por terceros)
-- Historial de pedidos
-- Notas especiales (alergias, preferencias)
+## Proveedores y servicios externos
 
-### 2.3 Información de Reservas
+El personal autorizado accede a los datos según su función. Un proveedor de soporte solo debe acceder cuando sea necesario y bajo las condiciones acordadas con el establecimiento. La aplicación revisada no incluye mecanismos de venta de datos ni publicidad basada en perfiles.
 
-Cuando realiza una reserva, recopilamos:
+- **Pagos online:** Wompi interviene únicamente si el establecimiento lo configura y habilita. El checkout y su política deben revisarse antes de continuar con el proveedor; la confirmación de un cobro depende de su validación.
+- **WhatsApp:** el envío automático requiere configuración. Al elegir abrir WhatsApp, el número de destino y el mensaje preparado se transmiten a ese servicio; puedes revisar el contenido antes de enviarlo. Sus condiciones también se aplican.
+- **Correo:** la recuperación por correo utiliza un proveedor solo cuando está configurado. Puede recibir la dirección del destinatario y el mensaje necesario para la recuperación.
+- **Voz experimental:** el piloto de desarrollo puede usar transcripción local, reconocimiento del navegador o un proveedor de IA según su configuración. El reconocimiento del navegador puede depender de servicios externos; si se activa OpenAI, el texto del comando se envía a ese proveedor. No introduzcas datos reales en las demostraciones.
 
-- Fecha y hora de la reserva
-- Número de comensales
-- Solicitudes especiales
-- Nombre de contacto
+No se deben presentar estas integraciones como activas sin comprobarlas. El establecimiento debe identificar sus proveedores, países de tratamiento, acuerdos y garantías antes de habilitar una transferencia internacional. Navegar por el sitio no constituye consentimiento a esa transferencia.
 
-### 2.4 Información de Uso
+## Conservación y eliminación
 
-Recopilamos automáticamente:
+Los datos deben conservarse durante el tiempo necesario para atender la operación y las obligaciones que correspondan. Puedes solicitar al responsable los plazos o criterios aplicables a cada categoría, incluidos registros técnicos y respaldos.
 
-- Dirección IP
-- Tipo de navegador
-- Sistema operativo
-- Páginas visitadas
-- Tiempo de permanencia
-- Errores experimentados
+La versión actual no aplica una eliminación automática general de cuentas, pedidos o reservas por antigüedad. Existen limpiezas técnicas de credenciales temporales, pero no sustituyen un procedimiento de conservación. Una solicitud de eliminación debe considerar obligaciones legales, registros que deban conservarse y el ciclo de los respaldos; no implica borrar inmediatamente todas las copias.
 
----
+## Tus derechos y cómo solicitarlos
 
-## 3. Cómo Usamos su Información
+En Colombia puedes conocer, actualizar y rectificar tus datos, solicitar prueba de la autorización, informarte del uso, acceder gratuitamente y pedir revocación o supresión cuando proceda. Si aplica otra normativa, pueden corresponder derechos adicionales, como portabilidad, oposición o limitación, con sus condiciones y excepciones.
 
-### 3.1 Para Prestar el Servicio
+Utiliza el contacto publicado en esta página e indica tu relación con el establecimiento, un medio para responder y la solicitud concreta. Se puede pedir una verificación proporcionada de identidad; nunca envíes tu contraseña o códigos de autenticación. La atención de solicitudes es un procedimiento del responsable, no una función automática de eliminación en esta web.
 
-- Procesar y entregar pedidos
-- Gestionar reservas de mesas
-- Enviar confirmaciones y actualizaciones
-- Procesar pagos a través de terceros (Wompi)
+Para Colombia, las consultas se atienden hasta en diez días hábiles, con ampliación motivada de hasta cinco; los reclamos, hasta en quince días hábiles desde el día siguiente a su recepción, con ampliación motivada de hasta ocho. El responsable debe comunicar cualquier ampliación y aplicar el procedimiento legal de solicitudes incompletas. Para otros territorios rigen los plazos que correspondan.
 
-### 3.2 Para Mejorar el Servicio
+Puedes acudir a la [Superintendencia de Industria y Comercio](https://www.sic.gov.co/tema/proteccion-de-datos-personales), previo trámite de consulta o reclamo ante el responsable cuando corresponda, o a la autoridad competente de tu jurisdicción.
 
-- Analizar patrones de uso
-- Desarrollar nuevas funcionalidades
-- Diagnosticar problemas técnicos
-- Optimizar el rendimiento
+## Seguridad e incidentes
 
-### 3.3 Para Comunicaciones
+La aplicación utiliza controles de acceso, contraseñas con hash y mecanismos de sesión y auditoría. El QR de configuración de autenticación en dos pasos se genera en el propio navegador. La protección depende también del equipo, sus permisos, actualizaciones y respaldos.
 
-- Enviar confirmaciones de pedidos/reservas
-- Notificar cambios en el estado de pedidos
-- Enviar actualizaciones importantes del servicio
-- Responder a consultas de soporte
+La instalación local prevista puede utilizar HTTP: una red privada por sí sola no cifra el tráfico. El despliegue por Internet necesita HTTPS y una revisión de su configuración. Ningún texto de privacidad garantiza seguridad absoluta.
 
-### 3.4 Para Seguridad
+Si detectas un incidente, comunícalo al establecimiento sin publicar datos personales ni credenciales. El responsable debe evaluar, contener y documentar el incidente y efectuar las comunicaciones exigidas por la normativa aplicable.
 
-- Prevenir fraude y abusos
-- Autenticar usuarios
-- Detectar actividad sospechosa
-- Cumplir con obligaciones legales
+## Menores y decisiones automatizadas
 
----
+El servicio no está diseñado para recopilar perfiles de menores. Su tratamiento requiere las garantías que correspondan, el interés superior del menor y la intervención de su representante cuando proceda; no se fija una edad universal de consentimiento.
 
-## 4. Base Legal para el Procesamiento
+La versión revisada no realiza publicidad por perfiles ni decisiones automatizadas con efectos jurídicos. El asistente experimental prepara borradores que requieren confirmación y no procesa cobros.
 
-Procesamos su información personal bajo las siguientes bases legales:
+## Cambios y referencias
 
-- **Ejecución de contrato**: Para proporcionar el Servicio solicitado
-- **Consentimiento**: Para comunicaciones de marketing (opcional)
-- **Interés legítimo**: Para mejorar el Servicio y prevenir fraude
-- **Obligación legal**: Para cumplir con requisitos regulatorios
+La fecha de esta página identifica la revisión del documento. Los cambios de finalidades o proveedores deben comunicarse antes de aplicarlos y requerir nueva autorización cuando corresponda; no se presumen aceptados por seguir navegando.
 
----
+- [Ley 1581 de 2012 — texto oficial](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981).
+- [Transparencia y privacidad desde el diseño — Comisión Europea](https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/obligations_en).
+- [Ámbito de aplicación del RGPD — Comité Europeo de Protección de Datos](https://www.edpb.europa.eu/sme/learn-the-basics/data-protection-basics_en).
+- [Cookies y tecnologías similares — ICO](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-the-use-of-storage-and-access-technologies/what-are-storage-and-access-technologies/).
 
-## 5. Compartir Información
-
-### 5.1 Terceros que Proporcionan Servicios
-
-Compartimos información con:
-
-| Tercer Servicio | Propósito                 | Información Compartida        |
-| --------------- | ------------------------- | ----------------------------- |
-| **Wompi**       | Procesamiento de pagos    | Datos de transacción          |
-| **PostgreSQL**  | Almacenamiento de datos   | Todos los datos de cuenta     |
-| **WhatsApp**    | Comunicación con clientes | Número de teléfono (opcional) |
-
-### 5.2 No Vendemos Datos
-
-**Nunca** vendemos su información personal a terceros.
-
-### 5.3 Requisitos Legales
-
-Podemos divulgar información si es requerido por ley o en respuesta a solicitudes válidas de autoridades públicas.
-
----
-
-## 6. Seguridad de Datos
-
-Implementamos medidas de seguridad técnicas y organizativas:
-
-- **Cifrado**: Contraseñas hasheadas con bcrypt (12 rounds)
-- **Transporte**: HTTPS/TLS para todas las comunicaciones
-- **Almacenamiento**: PostgreSQL con acceso restringido
-- **Autenticación**: JWT con expiración y rotación de tokens
-- **Acceso**: Principio de menor privilegio
-- **Auditoría**: Logs de actividad del sistema
-
----
-
-## 7. Retención de Datos
-
-Retenemos su información personal solo mientras sea necesario:
-
-| Tipo de Dato         | Período de Retención             |
-| -------------------- | -------------------------------- |
-| Cuenta de usuario    | Mientras la cuenta esté activa   |
-| Historial de pedidos | 5 años (requerimientos fiscales) |
-| Reservas             | 2 años                           |
-| Logs de seguridad    | 1 año                            |
-| Cookies de sesión    | Hasta cerrar sesión              |
-
-Cuando eliminamos datos, lo hacemos de forma segura e irreversible.
-
----
-
-## 8. Sus Derechos
-
-Usted tiene derecho a:
-
-- **Acceder**: Obtener una copia de sus datos personales
-- **Rectificar**: Corregir datos inexactos
-- **Eliminar**: Solicitar la eliminación de sus datos
-- **Portabilidad**: Recibir sus datos en formato estructurado
-- **Oponerse**: Oponerse al procesamiento de sus datos
-- **Restringir**: Solicitar la restricción del procesamiento
-- **Retirar consentimiento**: Retirar el consentimiento en cualquier momento
-
-### Ejercer sus Derechos
-
-Para ejercer estos derechos, contáctenos a través de:
-
-- **Email**: privacy@hostalcofee.com
-- **Asunto**: [Privacy Request] Tipo de solicitud
-
-Responderemos a su solicitud dentro de 30 días.
-
----
-
-## 9. Cookies y Tecnologías de Rastreo
-
-### 9.1 Cookies que Utilizamos
-
-| Cookie        | Propósito                | Duración |
-| ------------- | ------------------------ | -------- |
-| `session_id`  | Autenticación            | Sesión   |
-| `preferences` | Preferencias del usuario | 1 año    |
-| `analytics`   | Análisis de uso          | 1 año    |
-
-### 9.2 Control de Cookies
-
-Puede controlar las cookies a través de la configuración de su navegador.
-
----
-
-## 10. Menores de Edad
-
-El Servicio no está dirigido a menores de 16 años. No recopilamos intencionalmente información personal de menores de 16 años.
-
-Si descubrimos que hemos recopilado información personal de un menor de 16 años, tomaremos medidas para eliminar esa información de nuestros servidores.
-
----
-
-## 11. Transferencias Internacionales
-
-Su información puede ser transferida y mantenida en servidores ubicados fuera de su jurisdicción.
-
-Al utilizar el Servicio, usted consiente dichas transferencias.
-
----
-
-## 12. Cambios en esta Política
-
-Podemos actualizar esta Política de Privacidad periódicamente.
-
-Notificaremos cambios significativos a través de:
-
-- Correo electrónico a la dirección registrada
-- Aviso en el Servicio
-- Actualización de la fecha de "Última actualización"
-
----
-
-## 13. Contacto
-
-Si tiene preguntas sobre esta Política de Privacidad:
-
-- **Email**: privacy@hostalcofee.com
-- **Asunto**: [Privacy Inquiry]
-- **Tiempo de respuesta**: 5 días hábiles
-
----
-
-## 14. Autoridad de Control
-
-Si no está satisfecho con nuestra respuesta, tiene derecho a presentar una queja ante la autoridad de control de protección de datos de su jurisdicción.
-
----
-
-## 15. Aceptación
-
-Al utilizar el Servicio, usted acepta esta Política de Privacidad.
-
----
-
-## Licencia
-
-[![Licencia: DEVCO Propietaria](https://img.shields.io/badge/Licencia-DEVCO%20Propietaria-red.svg)](LICENSE)
-
-Este proyecto se distribuye bajo una **Licencia de Uso Propietario DEVCO - Versión Comercial**.
-Copyright (c) 2026 **GirMart-SDK**. Todos los derechos reservados.
-
-Prohibida la reproducción total o parcial sin autorización expresa por escrito.
-Para más detalles, consulte el archivo [LICENSE](LICENSE).
-
-Si no está de acuerdo con esta política, por favor no utilice el Servicio.
+Estas referencias orientan la revisión; no acreditan cumplimiento de todas las jurisdicciones. Consulta también los [Términos de uso](/terminos).

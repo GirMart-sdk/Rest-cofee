@@ -1,77 +1,31 @@
-# Seguridad — Información del Proyecto
+# Coffee TH — alcance de seguridad documentado
 
-[![Proyecto](https://img.shields.io/badge/Proyecto-Hostal%20Cofee--v2-brightgreen.svg)](README.md)
-[![Licencia: DEVCO Propietaria](https://img.shields.io/badge/Licencia-DEVCO%20Propietaria-red.svg)](LICENSE)
-![Actualizado](https://img.shields.io/badge/Actualizado-Agosto%202026-blue.svg)
-![Datos Cifrados](https://img.shields.io/badge/Datos-Cifrados-green.svg)
+Revisión documental: 21 de diciembre de 2026. Este resumen no es una certificación ni una auditoría independiente.
 
----
+## Controles del proyecto
 
-> Este documento ofrece **información general de seguridad** sobre Hostal Cofee: qué hace el
-> proyecto para proteger la información, cómo se gestionan los riesgos y **cómo reportar una
-> vulnerabilidad**. No es un informe técnico. La política detallada está en
-> [`SECURITY.md`](SECURITY.md).
+- Contraseñas con hash, límites de intentos y segundo factor opcional.
+- Sesiones renovables y revocables; renovación mediante cookie HttpOnly.
+- Autorización administrativa y validación de entradas en servidor.
+- Registro de auditoría, comprobación de origen y límites de solicitudes.
+- Cobros transaccionales, importes decimales y protección frente a reintentos.
+- Comprobaciones separadas del proceso y de PostgreSQL.
+- Scripts de respaldo, verificación, copia secundaria y restauración.
 
----
+## Condiciones operativas
 
-## 1. Compromiso con la seguridad
+La instalación LAN prevista utiliza HTTP en red privada: eso no cifra el tráfico. HTTPS depende del despliegue configurado y se requiere para los endpoints públicos de proveedores como Wompi.
 
-En Hostal Cofee la seguridad es una prioridad: manejamos información de clientes, pedidos y
-pagos, por lo que protegemos los datos y aplicamos buenas prácticas en todo el ciclo de vida
-del sistema (diseño, desarrollo, pruebas y operación).
+Los scripts de respaldo no acreditan cifrado del archivo o del disco. El responsable debe configurar y comprobar la protección del almacenamiento y los permisos del destino. La existencia de scripts tampoco demuestra que haya tareas programadas activas.
 
-## 2. Cómo protegemos la información
+Las cuentas y credenciales de integraciones deben configurarse en el destino. No se deben exponer archivos `.env`, tokens, datos personales ni copias de la base en material público.
 
-En términos generales:
+## Evidencia y límites
 
-- **Cuentas y accesos**: contraseñas almacenadas de forma segura, límites de intentos
-  fallidos y **doble factor de autenticación (2FA)** opcional.
-- **Sesiones**: se usan sesiones seguras que pueden renovarse y revocarse.
-- **Roles**: cada usuario solo accede a lo que le corresponde (cliente o administrador).
-- **Datos**: se valida lo que entra al sistema y no se exponen datos sensibles.
-- **Comunicaciones**: el acceso en producción se realiza por conexiones seguras (HTTPS).
-- **Respaldos**: las copias de seguridad de la base de datos se resguardan de forma cifrada.
-- **Monitoreo**: el sistema lleva registro de eventos importantes para detectar incidentes.
+La [revisión del 20 de diciembre](docs/PRODUCTION-REVIEW.md) recoge resultados de pruebas aisladas y pendientes del entorno operativo. Cualquier cambio posterior requiere sus comprobaciones correspondientes. El [estado del proyecto](docs/PROJECT-STATUS.md) distingue tareas abiertas y alcance actual.
 
-## 3. Reportar una vulnerabilidad
+## Reportes
 
-Si encuentras una falla de seguridad en Hostal Cofee, **no la explotes ni la hagas pública**
-sin avisar primero. Reporta de forma responsable a:
+El mantenedor debe confirmar un canal privado de contacto. No se ha acreditado un buzón de seguridad público; las direcciones antiguas de ejemplo se retiraron. No publiques secretos ni detalles de una vulnerabilidad en incidencias públicas. Consulta la [política de seguridad](SECURITY.md).
 
-- **Correo:** `security@hostalcofee.com`
-
-En tu reporte incluye:
-
-- Qué encontraste y dónde.
-- Pasos para reproducirlo (si aplica).
-- El impacto potencial.
-
-### Qué puedes esperar
-
-- Acuse de recibo en un plazo razonable.
-- Confirmación y evaluación del reporte.
-- Coordinación de una corrección antes de publicar los detalles.
-- Crédito en el agradecimiento, si así lo deseas.
-
-## 4. Buenas prácticas para colaboradores
-
-- **Nunca** compartas credenciales, contraseñas o claves de acceso.
-- No subas archivos de configuración con datos sensibles al repositorio.
-- Mantén las dependencias del proyecto actualizadas.
-- Reporta de inmediato cualquier incidente o sospecha.
-- Sigue la política y las guías de seguridad del proyecto.
-
-## 5. Referencias
-
-- [`SECURITY.md`](SECURITY.md) — política y buenas prácticas de seguridad.
-- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — normas de convivencia del proyecto.
-
----
-
-## Licencia
-
-[![Licencia: DEVCO Propietaria](https://img.shields.io/badge/Licencia-DEVCO%20Propietaria-red.svg)](LICENSE)
-
-Copyright (c) 2026 **GirMart-SDK**. Todos los derechos reservados.
-Documento confidencial — prohibida su distribución sin autorización expresa.
-Consulte el archivo [LICENSE](LICENSE).
+Software propietario: [LICENSE](LICENSE). Titularidad y condiciones de distribución sin cambios.

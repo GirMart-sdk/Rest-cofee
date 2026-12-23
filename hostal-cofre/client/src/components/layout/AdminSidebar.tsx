@@ -14,9 +14,13 @@ import {
   FiCoffee,
   FiShield,
   FiCreditCard,
+  FiMic,
 } from 'react-icons/fi'
 
 const NAV_ITEMS = [
+  ...(import.meta.env.DEV && import.meta.env.VITE_VOICE_PILOT_ENABLED === 'true'
+    ? [{ to: '/admin/asistente', label: 'Piloto de voz', icon: FiMic }]
+    : []),
   { to: '/admin', label: 'Dashboard', icon: FiGrid, exact: true },
   { to: '/admin/pos', label: 'Punto de Venta', icon: FiShoppingCart, accent: true },
   { to: '/admin/pedidos', label: 'Pedidos', icon: FiClipboard },
@@ -53,8 +57,8 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-800">
           <Link to="/admin" className="flex items-center gap-2" onClick={onClose}>
-            <span className="text-2xl font-display text-primary font-bold">Hostal</span>
-            <span className="text-2xl font-display text-gold font-bold">Cofre</span>
+            <span className="text-2xl font-display text-primary font-bold">Coffee</span>
+            <span className="text-2xl font-display text-gold font-bold">TH</span>
           </Link>
           <button
             onClick={onClose}

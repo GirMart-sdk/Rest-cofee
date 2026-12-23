@@ -22,6 +22,7 @@ import { getErrorMessage } from '../../utils/errors'
 import { formatCOP } from '../../utils/format'
 import type { Table, DeliveryZoneType } from '../../types'
 import { DELIVERY_ZONE_LABELS } from '../../types'
+import LegalNotice from '../legal/LegalNotice'
 
 type CheckoutStep = 'cart' | 'type' | 'delivery' | 'details' | 'payment'
 
@@ -407,6 +408,7 @@ export default function CartDrawer() {
                 )}
               </div>
             )}
+            <LegalNotice context="order" />
             <Input
               type="text"
               placeholder="Nombre completo *"

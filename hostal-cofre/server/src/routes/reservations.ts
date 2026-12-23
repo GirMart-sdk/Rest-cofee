@@ -22,7 +22,7 @@ function buildReservationSummary(reservation: {
 }): string {
   const tableText = reservation.table ? `Mesa: ${reservation.table.number}` : 'Mesa: Por asignar'
   return [
-    '📅 *Nueva Reserva - Hostal Cofee*',
+    '📅 *Nueva Reserva - Coffee TH*',
     `Nombre: ${reservation.name}`,
     `Tel: ${reservation.phone}`,
     `Fecha: ${reservation.date.toLocaleDateString('es-CO')}`,

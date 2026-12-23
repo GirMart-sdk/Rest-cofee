@@ -1,5 +1,5 @@
 # ============================================================
-# HOSTAL COFEE - Caddy reverse proxy (HTTPS automatico)
+# Coffee TH - Caddy reverse proxy (HTTPS automatico)
 #
 # IMPORTANTE: reemplaza 'yourdomain.com' por tu dominio real y
 # apunta su registro DNS (tipo A) al IP publico de este servidor.

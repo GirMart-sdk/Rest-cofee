@@ -16,7 +16,7 @@ describe('restaurant configuration responses', () => {
       await act(async () => {
         await Promise.resolve()
       })
-      expect(result.current.name).toBe('Hostal Cofre')
+      expect(result.current.name).toBe('Coffee TH')
       expect(result.current.phone).toBe('')
     },
   )
@@ -41,6 +41,6 @@ describe('restaurant configuration responses', () => {
     await act(async () => {
       resolve({ data: { data: { name: 'Late' } } })
     })
-    expect(result.current.name).toBe('Hostal Cofre')
+    expect(result.current.name).toBe('Coffee TH')
   })
 })

@@ -2,12 +2,10 @@
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path $PSScriptRoot -Parent
 $PreviousNodeEnv = $env:NODE_ENV
-Push-Location (Join-Path $ProjectRoot 'hostal-cofre/server')
+Push-Location $ProjectRoot
 try {
     $env:NODE_ENV = 'production'
-    & npm run prod:check
-    if ($LASTEXITCODE -ne 0) { throw 'La verificacion local no paso. Revisa los errores indicados.' }
-    & npm run start
+    & npm start
     if ($LASTEXITCODE -ne 0) { throw 'El servidor no pudo iniciarse.' }
 } finally {
     if ($null -eq $PreviousNodeEnv) { Remove-Item Env:NODE_ENV -ErrorAction SilentlyContinue } else { $env:NODE_ENV = $PreviousNodeEnv }

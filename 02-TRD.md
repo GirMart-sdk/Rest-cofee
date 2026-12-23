@@ -1,95 +1,48 @@
-# TRD — Documento de Requisitos Técnicos
+# Coffee TH — requisitos técnicos y alcance
 
-[![Proyecto](https://img.shields.io/badge/Proyecto-Hostal%20Cofee--v2-brightgreen.svg)](README.md)
-[![Licencia: DEVCO Propietaria](https://img.shields.io/badge/Licencia-DEVCO%20Propietaria-red.svg)](LICENSE)
-![Datos Cifrados](https://img.shields.io/badge/Datos-Cifrados-green.svg)
+Actualizado el 21 de diciembre de 2026.
 
-![Actualizado](https://img.shields.io/badge/Actualizado-Agosto%202026-orange.svg)
+## Propósito y usuarios
 
----
+Coffee TH reúne la atención digital y la gestión de un restaurante. El cliente consulta menú, pide y reserva; administración gestiona pedidos, mesas, cobros, turnos y reportes. El flujo QR de mesa admite pedidos sin exigir una cuenta.
 
-**Producto:** Hostal Cofee v2
+## Arquitectura
 
----
+| Capa              | Implementación                                      |
+| ----------------- | --------------------------------------------------- |
+| Interfaz          | React, TypeScript, Vite y Tailwind CSS              |
+| Servidor          | Node.js, Express y TypeScript                       |
+| Datos             | PostgreSQL y Prisma; importes con decimales exactos |
+| Eventos           | SSE para cambios de la operación                    |
+| Sesiones          | Tokens de acceso y renovación con cookie HttpOnly   |
+| Verificación      | Vitest, Testing Library y Playwright                |
+| Operación Windows | PowerShell y servicio mediante NSSM                 |
 
-## 1. Propósito
+## Funciones
 
-Este documento resume, en lenguaje general y sin entrar en detalles de implementación,
-**qué es Hostal Cofee** y los requisitos que cumple como sistema. Su objetivo es servir de
-guía informativa para entender el producto, su alcance y sus principales características.
+- Menú digital, carrito y pedidos de mesa, tienda y domicilio sujetos a configuración.
+- Pedidos por QR y gestión administrativa.
+- Reservas con validación de horario, capacidad y ocupación.
+- POS, cobros, turnos y reportes; distinción entre pedido pendiente y pago confirmado.
+- Administración de menú, pagos y auditoría.
+- Inicio de sesión, recuperación y segundo factor opcional.
 
----
+## Integraciones opcionales
 
-## 2. El producto
+Wompi utiliza checkout alojado y confirmación por webhook. Requiere credenciales y un endpoint HTTPS público accesible al proveedor. La aplicación principal puede permanecer en LAN.
 
-Hostal Cofee es un sistema web completo para la operación de un restaurante: **menú digital,
-pedidos, reservas, gestión de mesas, turnos, reportes y pagos**, todo en una sola plataforma.
+WhatsApp automático y recuperación por correo requieren cuentas, credenciales y pruebas. Abrir WhatsApp no confirma el envío. Registrar un método de pago no demuestra una transferencia bancaria.
 
-Está pensado para dos tipos de usuarios:
+## Entorno
 
-- **Clientes**, que piden desde su mesa, para llevar o a domicilio.
-- **Personal administrativo**, que gestiona el día a día del negocio.
+Node.js 22.13 o superior, npm y PostgreSQL accesible desde el servidor. El destino principal es un computador del restaurante y navegadores en su misma red privada; no requiere dominio ni Caddy. Publicar el servicio en Internet requiere otra revisión de configuración y HTTPS.
 
----
+El manifiesto y el service worker no acreditan operación completa sin servidor o base de datos. La instalación PWA depende del navegador y del contexto seguro disponible.
 
-## 3. Funcionalidades principales
+## Aceptación y límites
 
-- Menú digital con filtros y pedidos en línea.
-- Carrito de compras con opciones de entrega: en el lugar, para llevar o a domicilio.
-- Reservas de mesas y código QR por mesa para pedir desde la mesa.
-- Pagos en línea (Wompi) y métodos alternativos (efectivo, Nequi, Daviplata).
-- Notificaciones a los clientes por WhatsApp.
-- Panel administrativo: pedidos en tiempo real, menú, mesas, turnos, reportes,
-  auditoría y pagos.
-- Cuentas de usuario con inicio de sesión y autenticación en dos pasos (2FA).
+Comprobar acceso desde computador y celular, pedido, cobro, cierre de turno, reportes, arranque tras reinicio y restauración de respaldo en un entorno separado.
 
----
+Este documento no acredita capacidad comercial, cantidad de usuarios simultáneos, facturación electrónica o aislamiento de múltiples empresas en un SaaS compartido. Esas capacidades requieren evaluación específica.
 
-## 4. Cómo está construido (resumen)
-
-- **Aplicación en el navegador** (frontend) con interfaz moderna y adaptable a móviles.
-- **Servidor de aplicación** (backend) que expone los servicios de la plataforma.
-- **Base de datos relacional** que almacena toda la información del sistema.
-- **Servicios externos** para pagos en línea y notificaciones por WhatsApp.
-
-Las principales tecnologías son: React y Vite en el frontend, Express con TypeScript en el
-backend y PostgreSQL como base de datos.
-
----
-
-## 5. Requisitos no funcionales
-
-- **Seguridad:** protección de la información, acceso por roles, sesiones seguras y
-  buenas prácticas de seguridad en general.
-- **Fiabilidad:** operación continua para el servicio diario del restaurante.
-- **Mantenibilidad:** código organizado y documentado, con pruebas automatizadas.
-- **Usabilidad:** interfaz sencilla y clara tanto para clientes como para el personal.
-
----
-
-## 6. Usuarios y roles
-
-| Rol         | Qué puede hacer                                                     |
-| ----------- | ------------------------------------------------------------------- |
-| **Cliente** | Ver el menú, armar pedidos, reservar mesas y realizar pagos         |
-| **Admin**   | Gestionar menú, pedidos, mesas, turnos, reportes, auditoría y pagos |
-
----
-
-## 7. Ambiente de despliegue
-
-El sistema se despliega en servidores propios (entorno Windows) y se accede por internet
-mediante un dominio con conexión segura (HTTPS). La guía completa de despliegue está en
-[`deploy/README.md`](deploy/README.md).
-
----
-
-## Licencia
-
-[![Licencia: DEVCO Propietaria](https://img.shields.io/badge/Licencia-DEVCO%20Propietaria-red.svg)](LICENSE)
-
-Este proyecto se distribuye bajo una **Licencia de Uso Propietario DEVCO - Versión Comercial**.
-Copyright (c) 2026 **GirMart-SDK**. Todos los derechos reservados.
-
-Prohibida la reproducción total o parcial sin autorización expresa por escrito.
-Para más detalles, consulte el archivo [LICENSE](LICENSE).
+[Instalación](deploy/LOCAL.md), [estado](docs/PROJECT-STATUS.md), [evidencia histórica](docs/PRODUCTION-REVIEW.md), [pruebas E2E](e2e/README.md) y [licencia propietaria](LICENSE).

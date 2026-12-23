@@ -1,20 +1,42 @@
 # Changelog
 
-[![Proyecto](https://img.shields.io/badge/Proyecto-Hostal%20Cofee--v2-brightgreen.svg)](README.md)
+[![Proyecto](https://img.shields.io/badge/Proyecto-Coffee%20TH-brightgreen.svg)](README.md)
 [![Versión](https://img.shields.io/badge/Versión-1.1.0-blue.svg)](CHANGELOG.md)
 [![Licencia: DEVCO Propietaria](https://img.shields.io/badge/Licencia-DEVCO%20Propietaria-red.svg)](LICENSE)
-![Actualizado](https://img.shields.io/badge/Actualizado-Agosto%202026-orange.svg)
+![Actualizado](https://img.shields.io/badge/Actualizado-Diciembre%202026-orange.svg)
 
 [![Semantic Versioning](https://img.shields.io/badge/SemVer-2.0.0-blue.svg)](https://semver.org/lang/es/)
 [![Security](https://img.shields.io/badge/Security-Hardened-red.svg)](SECURITY.md)
 
 ---
 
-Este archivo resume los **cambios importantes** de Hostal Cofee por versión, en lenguaje general.
+Este archivo resume los **cambios importantes** de Coffee TH por versión, en lenguaje general.
 
 ---
 
 ## [Unreleased]
+
+### 2026-12-21 — Piloto de voz en desarrollo
+
+- Pantalla de dictado y texto con comandos en español, consultas de menú, mesas, pedidos y reservas.
+- Borradores con confirmación, caducidad, comprobación de permisos, control de reintentos y auditoría.
+- Pedidos pendientes de pago y reservas mediante los servicios existentes; sin ejecución de cobros.
+- Perfil y clúster PostgreSQL independientes, credenciales locales y cookie de sesión exclusiva del piloto.
+- Interpretación local por defecto e integración opcional con salidas estructuradas de OpenAI.
+- Pruebas de interfaz, captura simulada y comprobación HTTP del entorno de ensayo; guía en `docs/VOICE-PILOT.md`.
+
+### 2026-12-21 — Coffee TH
+
+- Arranque local con comprobación de configuración, archivos compilados y conexión real a PostgreSQL; informa errores antes de iniciar la aplicación.
+- Diagnóstico `npm run doctor`, acceso Windows `iniciar.bat` y reemplazo del iniciador antiguo por un flujo sin creación de bases, `db push` ni seed automáticos. El despliegue explícito con `-Production` conserva su procedimiento independiente.
+
+- Nombre unificado en interfaz pública y administrativa, navegador, manifiesto, traducciones, mensajes predeterminados, API y configuración de nuevos registros 2FA.
+- Metadatos npm actualizados; rutas, bases, servicio, sesiones y claves de almacenamiento existentes se conservan por compatibilidad.
+- Nuevo centro documental, guía de uso, estado del proyecto, identidad y kit de presentación con borradores para redes.
+- Requisitos alineados al despliegue local; integraciones externas identificadas como opcionales y pendientes de configuración.
+- Retirados de la portada la historia y los indicadores comerciales de ejemplo sin evidencia.
+
+Las entradas anteriores describen el historial del proyecto. No acreditan que Wompi, WhatsApp o el despliegue externo estén habilitados actualmente. El [estado vigente](docs/PROJECT-STATUS.md) y la [revisión del 20 de diciembre](docs/PRODUCTION-REVIEW.md) detallan las condiciones.
 
 ### Novedades
 

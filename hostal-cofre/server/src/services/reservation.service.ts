@@ -51,7 +51,20 @@ export class ReservationService {
     return prisma.table.findMany({ orderBy: { number: 'asc' } })
   }
 
+  static validateSchedule(date: string, time: string) {
+    dateSchema.parse(date)
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
+      throw Object.assign(new Error('Invalid time'), { statusCode: 400 })
+    if (time < config.restaurant.reservationOpen || time >= config.restaurant.reservationClose)
+      throw Object.assign(new Error('Reservation time is outside opening hours'), {
+        statusCode: 400,
+      })
+    if (new Date(`${date}T${time}:00-05:00`).getTime() <= Date.now())
+      throw Object.assign(new Error('Reservations must be in the future'), { statusCode: 400 })
+  }
+
   static async create(data: {
+    id?: string
     name: string
     phone: string
     email?: string
@@ -62,18 +75,7 @@ export class ReservationService {
     notes?: string
     userId?: string
   }) {
-    dateSchema.parse(data.date)
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(data.time))
-      throw Object.assign(new Error('Invalid time'), { statusCode: 400 })
-    if (
-      data.time < config.restaurant.reservationOpen ||
-      data.time >= config.restaurant.reservationClose
-    )
-      throw Object.assign(new Error('Reservation time is outside opening hours'), {
-        statusCode: 400,
-      })
-    if (new Date(`${data.date}T${data.time}:00-05:00`).getTime() <= Date.now())
-      throw Object.assign(new Error('Reservations must be in the future'), { statusCode: 400 })
+    this.validateSchedule(data.date, data.time)
     return prisma.$transaction(async (tx) => {
       if (data.tableId) {
         await this.assertTableAvailable(

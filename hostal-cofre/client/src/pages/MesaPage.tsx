@@ -20,6 +20,7 @@ import { getErrorMessage } from '../utils/errors'
 import { formatCOP } from '../utils/format'
 import { FiPlus, FiMinus, FiTrash2, FiCheck, FiGrid } from 'react-icons/fi'
 import toast from 'react-hot-toast'
+import LegalNotice from '../components/legal/LegalNotice'
 
 interface MesaCartContextType {
   items: CartItem[]
@@ -252,6 +253,7 @@ function MesaCart() {
           <p className="text-sm text-green-700 mb-3 text-center">
             ¿Confirmar pedido para Mesa #{tableNumber}?
           </p>
+          <LegalNotice context="order" />
           <div className="flex gap-2">
             <Button variant="ghost" className="flex-1" onClick={() => setShowConfirm(false)}>
               Cancelar

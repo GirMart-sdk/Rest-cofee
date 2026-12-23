@@ -1,8 +1,8 @@
 # ============================================================
-# HOSTAL COFEE - Restaurar la base de datos desde un backup (pg_restore)
+# Coffee TH - Restaurar la base de datos desde un backup (pg_restore)
 #
 # Uso (como Administrador, con cuidado):
-#   powershell -ExecutionPolicy Bypass -File deploy\restore-db.ps1 -BackupFile D:\Rest-COFEE\backups\hostal_cofee_20260101_120000.dump
+#   powershell -ExecutionPolicy Bypass -File deploy\restore-db.ps1 -BackupFile .\backups\hostal_cofee_20260101_120000.dump
 #
 # ADVERTENCIA: reemplaza TODOS los datos actuales de la base de datos
 # por el contenido del backup. Pide confirmacion antes de proceder.

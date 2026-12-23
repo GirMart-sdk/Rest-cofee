@@ -54,7 +54,7 @@ beforeEach(() => {
 describe('Navbar', () => {
   it('renders the logo and the navigation links', () => {
     const { container } = renderNav()
-    expect(screen.getAllByText('Hostal').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Coffee').length).toBeGreaterThan(0)
     expect(container.querySelector('a[href="/menu"]')).not.toBeNull()
     expect(container.querySelector('a[href="/reservas"]')).not.toBeNull()
   })

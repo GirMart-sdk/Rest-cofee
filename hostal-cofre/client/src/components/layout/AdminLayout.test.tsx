@@ -33,7 +33,7 @@ describe('AdminLayout', () => {
     expect(screen.getByText('PANEL CONTENT')).toBeInTheDocument()
     expect(screen.getByText('Punto de Venta')).toBeInTheDocument()
     expect(screen.getByText('Cerrar Sesión')).toBeInTheDocument()
-    expect(screen.getByText('Hostal')).toBeInTheDocument()
+    expect(screen.getByText('Coffee')).toBeInTheDocument()
 
     const expectedDate = new Date().toLocaleDateString('es-CO', {
       weekday: 'long',

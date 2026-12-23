@@ -46,7 +46,7 @@ export default function Hero() {
             Bienvenido a
           </p>
           <h1 className="text-5xl md:text-7xl lg:text-8xl font-display text-white mb-4">
-            Hostal <span className="text-gold">Cofre</span>
+            Coffee <span className="text-gold">TH</span>
           </h1>
           <p className="text-white/70 text-lg md:text-xl max-w-2xl mx-auto mb-8 font-body">
             Donde cada platillo cuenta una historia. Ingredientes frescos, recetas tradicionales y

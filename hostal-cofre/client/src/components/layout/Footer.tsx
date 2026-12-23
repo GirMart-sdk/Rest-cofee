@@ -1,6 +1,6 @@
 import { useRestaurantConfig } from '../../hooks/useRestaurantConfig'
 import { Link } from 'react-router-dom'
-import { FiMessageCircle, FiPhone } from 'react-icons/fi'
+import { FiMessageCircle, FiPhone, FiShield } from 'react-icons/fi'
 
 export default function Footer() {
   const config = useRestaurantConfig()
@@ -12,8 +12,7 @@ export default function Footer() {
           <div>
             <h3 className="font-display text-2xl mb-4">{config.name}</h3>
             <p className="text-white/60 leading-relaxed">
-              Donde el sabor se encuentra con la tradición. Experiencia gastronómica única desde
-              2020.
+              Consulta el menú, realiza tu pedido y reserva una mesa con el establecimiento.
             </p>
           </div>
           <div>
@@ -23,11 +22,12 @@ export default function Footer() {
                 { to: '/menu', label: 'Menú' },
                 { to: '/reservas', label: 'Reservas' },
                 { to: '/carrito', label: 'Carrito' },
-                { to: '/privacidad', label: 'Privacidad' },
-                { to: '/terminos', label: 'Términos de uso' },
               ].map((l) => (
                 <li key={l.to}>
-                  <Link to={l.to} className="text-white/60 hover:text-primary transition-colors">
+                  <Link
+                    to={l.to}
+                    className="text-white/75 hover:text-white transition-colors rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                  >
                     {l.label}
                   </Link>
                 </li>
@@ -62,10 +62,27 @@ export default function Footer() {
             )}
           </div>
         </div>
-        <div className="border-t border-white/10 mt-8 pt-8 text-center text-white/40 text-sm">
+        <div className="border-t border-white/15 mt-8 pt-6 flex flex-col md:flex-row md:items-center md:justify-between gap-5 text-sm text-white/70">
           <p>
             &copy; {new Date().getFullYear()} {config.name}. Todos los derechos reservados.
           </p>
+          <nav
+            aria-label="Información legal"
+            className="flex flex-wrap items-center gap-x-6 gap-y-3"
+          >
+            <Link
+              to="/privacidad"
+              className="inline-flex items-center gap-2 underline underline-offset-4 decoration-white/30 hover:text-white hover:decoration-white rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            >
+              <FiShield aria-hidden="true" /> Privacidad y datos
+            </Link>
+            <Link
+              to="/terminos"
+              className="underline underline-offset-4 decoration-white/30 hover:text-white hover:decoration-white rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            >
+              Términos de uso
+            </Link>
+          </nav>
         </div>
       </div>
     </footer>
