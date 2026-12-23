@@ -8,6 +8,8 @@ Coffee TH reúne la atención digital y la gestión de un restaurante. El client
 
 ## Arquitectura
 
+Para conocer el funcionamiento, las conexiones y la organización de la información con lenguaje general, consulta la [descripción del sistema](docs/arquitectura/README.md).
+
 | Capa              | Implementación                                      |
 | ----------------- | --------------------------------------------------- |
 | Interfaz          | React, TypeScript, Vite y Tailwind CSS              |

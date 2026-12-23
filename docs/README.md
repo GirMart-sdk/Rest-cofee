@@ -17,6 +17,7 @@ Actualización: 23 de diciembre de 2026.
 | Conocer el producto                    | [Presentación general](../README.md)                                     |
 | Consultar pendientes y siguiente etapa | [Estado del proyecto](PROJECT-STATUS.md)                                 |
 | Revisar arquitectura y requisitos      | [Requisitos técnicos](../02-TRD.md)                                      |
+| Comprender la arquitectura y operación | [Información general del sistema](arquitectura/README.md)                |
 | Usar menú, pedidos, reservas y caja    | [Guía de uso](USER-GUIDE.md)                                             |
 | Preparar la instalación                | [Operación local](../deploy/LOCAL.md)                                    |
 | Instalar servicio, respaldos y monitor | [Despliegue](../deploy/README.md)                                        |
