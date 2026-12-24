@@ -1,5 +1,10 @@
 # Código de Conducta
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Colaboración](https://img.shields.io/static/v1?label=Tipo&message=Colaboraci%C3%B3n&color=64748b)
+<!-- coffee-th:badges:end -->
+
 [![Proyecto](https://img.shields.io/badge/Proyecto-Coffee%20TH-brightgreen.svg)](README.md)
 [![Licencia: DEVCO Propietaria](https://img.shields.io/badge/Licencia-DEVCO%20Propietaria-red.svg)](LICENSE)
 

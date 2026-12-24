@@ -1,5 +1,10 @@
 # 04. Organización de la información
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Arquitectura](https://img.shields.io/static/v1?label=Tipo&message=Arquitectura&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 ## Un registro central para relacionar la operación
 
 Coffee TH conserva la información de las cuentas, el menú, los pedidos, las reservas y la caja. Estos registros se relacionan para que una consulta del negocio tenga contexto: qué se pidió, a qué mesa correspondía y cuándo se cobró, por ejemplo.

@@ -1,5 +1,10 @@
 # Coffee TH — alcance de seguridad documentado
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Seguridad](https://img.shields.io/static/v1?label=Tipo&message=Seguridad&color=b45309)
+<!-- coffee-th:badges:end -->
+
 Revisión documental: 21 de diciembre de 2026. Este resumen no es una certificación ni una auditoría independiente.
 
 ## Controles del proyecto

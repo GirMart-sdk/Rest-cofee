@@ -1,5 +1,10 @@
 # Coffee TH — comprobación operativa del 22 de diciembre de 2026
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Informe](https://img.shields.io/static/v1?label=Tipo&message=Informe&color=7c3aed)
+<!-- coffee-th:badges:end -->
+
 Fecha en Colombia. Se verificó este equipo y su base configurada; el responsable todavía debe confirmar si es el servidor definitivo del restaurante. No se instalaron servicios ni se cambió la red, la configuración privada o los datos operativos.
 
 ## Recuperación comprobada

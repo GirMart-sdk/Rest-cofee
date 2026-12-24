@@ -1,5 +1,10 @@
 # Revisión de privacidad y páginas legales
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Legal](https://img.shields.io/static/v1?label=Tipo&message=Legal&color=64748b)
+<!-- coffee-th:badges:end -->
+
 23 de diciembre de 2026. Equipo de desarrollo confirmado por el usuario; esta revisión no acredita una instalación de producción ni aprobación legal del establecimiento.
 
 ## Cambios realizados

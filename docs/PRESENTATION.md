@@ -1,5 +1,10 @@
 # Coffee TH — presentación y redes
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Documentación](https://img.shields.io/static/v1?label=Tipo&message=Documentaci%C3%B3n&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 Preparación editorial: 21 de diciembre de 2026. Borrador local; no se ha publicado contenido en redes.
 
 ## Producto

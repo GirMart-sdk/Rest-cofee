@@ -1,5 +1,10 @@
 # 01. Visión general
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Arquitectura](https://img.shields.io/static/v1?label=Tipo&message=Arquitectura&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 ## Una misma operación, distintas formas de participar
 
 Coffee TH conecta la atención del cliente con el trabajo del restaurante. El cliente puede consultar el menú, realizar un pedido o solicitar una reserva. El personal recibe esa información y gestiona la preparación, los cobros y la caja desde la administración.

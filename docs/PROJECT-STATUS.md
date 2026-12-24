@@ -1,5 +1,10 @@
 # Coffee TH — estado y próximos pasos
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Documentación](https://img.shields.io/static/v1?label=Tipo&message=Documentaci%C3%B3n&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 ## Piloto de voz en desarrollo
 
 Se implementó un asistente de consultas, pedidos y reservas en `/admin/asistente`, habilitado únicamente mediante `npm run dev:voice`. Utiliza `127.0.0.1:3312`, una sesión propia y un clúster de pruebas en 55440 con información ficticia. Los borradores requieren confirmación y no procesan cobros. La interpretación inicial utiliza comandos locales; OpenAI es un proveedor opcional que requiere configuración explícita. Consulta la [guía de prueba](VOICE-PILOT.md).

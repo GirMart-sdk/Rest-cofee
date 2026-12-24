@@ -1,5 +1,10 @@
 # Modelo de datos
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Arquitectura](https://img.shields.io/static/v1?label=Tipo&message=Arquitectura&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 Coffee TH · Revisión del esquema y del código: 23 de diciembre de 2026.
 
 ## 1. Alcance

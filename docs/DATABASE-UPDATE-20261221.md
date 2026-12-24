@@ -1,5 +1,10 @@
 # Coffee TH — actualización de base de datos
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Informe](https://img.shields.io/static/v1?label=Tipo&message=Informe&color=7c3aed)
+<!-- coffee-th:badges:end -->
+
 Fecha: 21 de diciembre de 2026.
 
 ## Resultado

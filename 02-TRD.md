@@ -1,5 +1,10 @@
 # Coffee TH — requisitos técnicos y alcance
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Arquitectura](https://img.shields.io/static/v1?label=Tipo&message=Arquitectura&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 Actualizado el 21 de diciembre de 2026.
 
 ## Propósito y usuarios

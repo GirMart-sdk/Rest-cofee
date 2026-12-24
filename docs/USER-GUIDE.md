@@ -1,5 +1,10 @@
 # Coffee TH — guía de uso
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Documentación](https://img.shields.io/static/v1?label=Tipo&message=Documentaci%C3%B3n&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 Actualizada el 21 de diciembre de 2026. Las opciones disponibles dependen de permisos y configuración.
 
 ## Antes de empezar

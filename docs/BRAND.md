@@ -1,5 +1,10 @@
 # Identidad de Coffee TH
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Documentación](https://img.shields.io/static/v1?label=Tipo&message=Documentaci%C3%B3n&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 Actualización: 23 de diciembre de 2026.
 
 ## Nombre y descripción

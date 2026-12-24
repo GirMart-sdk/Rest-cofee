@@ -1,8 +1,15 @@
 # Coffee TH — gestión del restaurante
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Documentación](https://img.shields.io/static/v1?label=Tipo&message=Documentaci%C3%B3n&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 Aplicación de menú, pedidos por QR, reservas, caja, turnos, reportes y administración. React y TypeScript en la interfaz; Express, Prisma y PostgreSQL en el servidor.
 
 ## Estado y presentación
+
+[Informe del proyecto](docs/evaluacion/README.md): inventario de archivos, carpetas y líneas, con evaluación de infraestructura, seguridad, lógica y madurez.
 
 Piloto de voz para desarrollo: `npm run dev:voice`. Utiliza una base independiente y se abre en `http://127.0.0.1:3312/admin/asistente`; las credenciales están en `.local/voice-pilot/access.txt`. Consulta la [guía del piloto](docs/VOICE-PILOT.md). No se activa en la instalación operativa.
 

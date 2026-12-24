@@ -1,5 +1,10 @@
 # Coffee TH — revisión técnica del 20 de diciembre de 2026
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Informe](https://img.shields.io/static/v1?label=Tipo&message=Informe&color=7c3aed)
+<!-- coffee-th:badges:end -->
+
 Nota documental del 21 de diciembre: el sistema se presenta ahora como Coffee TH. Este informe conserva la evidencia y los pendientes de la revisión del día 20; no representa una nueva ejecución de pruebas ni una aceptación operativa. Consulta el [estado vigente](PROJECT-STATUS.md) y la [compatibilidad de nombres internos](BRAND.md).
 
 Revisión del 20 de diciembre de 2026. El destino acordado es un computador servidor y celulares/equipos del mismo Wi-Fi, sin dominio. Wompi y WhatsApp automático se habilitarán cuando sus credenciales estén disponibles.

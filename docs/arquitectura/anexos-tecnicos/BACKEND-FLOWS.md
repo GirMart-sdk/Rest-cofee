@@ -1,5 +1,10 @@
 # Flujos del backend
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Arquitectura](https://img.shields.io/static/v1?label=Tipo&message=Arquitectura&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 Coffee TH · Revisión del código: 23 de diciembre de 2026.
 
 Los diagramas describen las rutas principales. Las validaciones pueden interrumpir una operación antes de guardar datos. Los proveedores opcionales requieren configuración y comprobación en el destino real.

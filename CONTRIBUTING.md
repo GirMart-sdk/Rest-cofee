@@ -1,5 +1,10 @@
 # Contribuir a Coffee TH
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Colaboración](https://img.shields.io/static/v1?label=Tipo&message=Colaboraci%C3%B3n&color=64748b)
+<!-- coffee-th:badges:end -->
+
 Revisión documental: 21 de diciembre de 2026.
 
 ## Licencia y participación

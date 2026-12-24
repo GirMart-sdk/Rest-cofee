@@ -1,5 +1,10 @@
 # Coffee TH - Información general del sistema
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Arquitectura](https://img.shields.io/static/v1?label=Tipo&message=Arquitectura&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 Descripción del funcionamiento de Coffee TH, sus conexiones y la información que organiza para el restaurante.
 
 **Documento principal:** [Informe general en PDF](pdf/Coffee_TH-Informacion-General.pdf).

@@ -1,0 +1,368 @@
+{
+  "date": "2026-12-23",
+  "scope": "Archivos versionados y nuevos no ignorados por Git. Excluye dependencias, .local, compilaciones, respaldos y datos privados. Carpetas inferidas de los archivos, sin contar la raíz.",
+  "totals": {
+    "files": 342,
+    "directories": 56,
+    "textFiles": 320,
+    "lines": 50528,
+    "nonblank": 47105,
+    "markdown": 35
+  },
+  "categories": [
+    {
+      "name": "Bloqueos de dependencias",
+      "files": 3,
+      "textFiles": 3,
+      "lines": 15013,
+      "nonblank": 15013,
+      "bytes": 539092
+    },
+    {
+      "name": "Pruebas y soporte de pruebas",
+      "files": 73,
+      "textFiles": 73,
+      "lines": 11928,
+      "nonblank": 10603,
+      "bytes": 417953
+    },
+    {
+      "name": "Frontend",
+      "files": 62,
+      "textFiles": 62,
+      "lines": 9333,
+      "nonblank": 8816,
+      "bytes": 333620
+    },
+    {
+      "name": "Backend",
+      "files": 61,
+      "textFiles": 61,
+      "lines": 5780,
+      "nonblank": 5347,
+      "bytes": 190259
+    },
+    {
+      "name": "Documentación y licencias",
+      "files": 38,
+      "textFiles": 37,
+      "lines": 2793,
+      "nonblank": 1970,
+      "bytes": 199584
+    },
+    {
+      "name": "Infraestructura y configuración",
+      "files": 50,
+      "textFiles": 50,
+      "lines": 2308,
+      "nonblank": 2177,
+      "bytes": 82952
+    },
+    {
+      "name": "Automatización y herramientas",
+      "files": 13,
+      "textFiles": 13,
+      "lines": 1676,
+      "nonblank": 1628,
+      "bytes": 65130
+    },
+    {
+      "name": "Informe e inventarios",
+      "files": 4,
+      "textFiles": 4,
+      "lines": 977,
+      "nonblank": 928,
+      "bytes": 66887
+    },
+    {
+      "name": "Base de datos",
+      "files": 10,
+      "textFiles": 10,
+      "lines": 655,
+      "nonblank": 558,
+      "bytes": 21571
+    },
+    {
+      "name": "Recursos visuales y fuentes",
+      "files": 28,
+      "textFiles": 7,
+      "lines": 65,
+      "nonblank": 65,
+      "bytes": 1630313
+    }
+  ],
+  "extensions": [
+    {
+      "name": ".json",
+      "files": 16,
+      "textFiles": 16,
+      "lines": 16030,
+      "nonblank": 16030,
+      "bytes": 566247
+    },
+    {
+      "name": ".tsx",
+      "files": 80,
+      "textFiles": 80,
+      "lines": 13375,
+      "nonblank": 12297,
+      "bytes": 488481
+    },
+    {
+      "name": ".ts",
+      "files": 116,
+      "textFiles": 116,
+      "lines": 13233,
+      "nonblank": 12060,
+      "bytes": 440979
+    },
+    {
+      "name": ".md",
+      "files": 35,
+      "textFiles": 35,
+      "lines": 2669,
+      "nonblank": 1855,
+      "bytes": 200933
+    },
+    {
+      "name": ".mjs",
+      "files": 16,
+      "textFiles": 16,
+      "lines": 1777,
+      "nonblank": 1729,
+      "bytes": 68233
+    },
+    {
+      "name": ".ps1",
+      "files": 13,
+      "textFiles": 13,
+      "lines": 882,
+      "nonblank": 822,
+      "bytes": 39426
+    },
+    {
+      "name": ".yml",
+      "files": 3,
+      "textFiles": 3,
+      "lines": 409,
+      "nonblank": 392,
+      "bytes": 12554
+    },
+    {
+      "name": ".csv",
+      "files": 2,
+      "textFiles": 2,
+      "lines": 401,
+      "nonblank": 401,
+      "bytes": 34842
+    },
+    {
+      "name": ".sql",
+      "files": 8,
+      "textFiles": 8,
+      "lines": 355,
+      "nonblank": 296,
+      "bytes": 14724
+    },
+    {
+      "name": ".prisma",
+      "files": 1,
+      "textFiles": 1,
+      "lines": 297,
+      "nonblank": 259,
+      "bytes": 6721
+    },
+    {
+      "name": "(sin extensión)",
+      "files": 8,
+      "textFiles": 8,
+      "lines": 284,
+      "nonblank": 245,
+      "bytes": 9927
+    },
+    {
+      "name": ".txt",
+      "files": 2,
+      "textFiles": 2,
+      "lines": 186,
+      "nonblank": 150,
+      "bytes": 8843
+    },
+    {
+      "name": ".css",
+      "files": 2,
+      "textFiles": 2,
+      "lines": 170,
+      "nonblank": 146,
+      "bytes": 3671
+    },
+    {
+      "name": ".example",
+      "files": 3,
+      "textFiles": 3,
+      "lines": 169,
+      "nonblank": 148,
+      "bytes": 6133
+    },
+    {
+      "name": ".js",
+      "files": 4,
+      "textFiles": 4,
+      "lines": 105,
+      "nonblank": 99,
+      "bytes": 3020
+    },
+    {
+      "name": ".py",
+      "files": 1,
+      "textFiles": 1,
+      "lines": 87,
+      "nonblank": 77,
+      "bytes": 3616
+    },
+    {
+      "name": ".svg",
+      "files": 7,
+      "textFiles": 7,
+      "lines": 65,
+      "nonblank": 65,
+      "bytes": 4711
+    },
+    {
+      "name": ".html",
+      "files": 1,
+      "textFiles": 1,
+      "lines": 20,
+      "nonblank": 20,
+      "bytes": 646
+    },
+    {
+      "name": ".bat",
+      "files": 1,
+      "textFiles": 1,
+      "lines": 11,
+      "nonblank": 11,
+      "bytes": 226
+    },
+    {
+      "name": ".toml",
+      "files": 1,
+      "textFiles": 1,
+      "lines": 3,
+      "nonblank": 3,
+      "bytes": 126
+    },
+    {
+      "name": ".pdf",
+      "files": 1,
+      "textFiles": 0,
+      "lines": 0,
+      "nonblank": 0,
+      "bytes": 7700
+    },
+    {
+      "name": ".ttf",
+      "files": 4,
+      "textFiles": 0,
+      "lines": 0,
+      "nonblank": 0,
+      "bytes": 424956
+    },
+    {
+      "name": ".webp",
+      "files": 17,
+      "textFiles": 0,
+      "lines": 0,
+      "nonblank": 0,
+      "bytes": 1200646
+    }
+  ],
+  "largestSources": [
+    {
+      "file": "hostal-cofre/server/src/routes/auth.ts",
+      "category": "Backend",
+      "extension": ".ts",
+      "bytes": 22235,
+      "lines": 699,
+      "nonblank": 612
+    },
+    {
+      "file": "hostal-cofre/client/src/pages/admin/AdminShifts.tsx",
+      "category": "Frontend",
+      "extension": ".tsx",
+      "bytes": 22887,
+      "lines": 563,
+      "nonblank": 533
+    },
+    {
+      "file": "hostal-cofre/client/src/components/cart/CartDrawer.tsx",
+      "category": "Frontend",
+      "extension": ".tsx",
+      "bytes": 19645,
+      "lines": 531,
+      "nonblank": 507
+    },
+    {
+      "file": "hostal-cofre/client/src/pages/admin/AdminPOS.tsx",
+      "category": "Frontend",
+      "extension": ".tsx",
+      "bytes": 20774,
+      "lines": 520,
+      "nonblank": 490
+    },
+    {
+      "file": "hostal-cofre/client/src/pages/admin/AdminReports.tsx",
+      "category": "Frontend",
+      "extension": ".tsx",
+      "bytes": 17755,
+      "lines": 405,
+      "nonblank": 393
+    },
+    {
+      "file": "hostal-cofre/client/src/pages/MesaPage.tsx",
+      "category": "Frontend",
+      "extension": ".tsx",
+      "bytes": 12971,
+      "lines": 393,
+      "nonblank": 365
+    },
+    {
+      "file": "hostal-cofre/client/src/pages/admin/AdminTables.tsx",
+      "category": "Frontend",
+      "extension": ".tsx",
+      "bytes": 14468,
+      "lines": 391,
+      "nonblank": 369
+    },
+    {
+      "file": "hostal-cofre/server/src/routes/orders.ts",
+      "category": "Backend",
+      "extension": ".ts",
+      "bytes": 11137,
+      "lines": 361,
+      "nonblank": 337
+    },
+    {
+      "file": "hostal-cofre/client/src/pages/admin/AdminVoicePilot.tsx",
+      "category": "Frontend",
+      "extension": ".tsx",
+      "bytes": 13063,
+      "lines": 350,
+      "nonblank": 345
+    },
+    {
+      "file": "hostal-cofre/client/src/pages/admin/AdminOrders.tsx",
+      "category": "Frontend",
+      "extension": ".tsx",
+      "bytes": 14224,
+      "lines": 349,
+      "nonblank": 329
+    }
+  ],
+  "counts": {
+    "prismaModels": 13,
+    "migrations": 8,
+    "testFiles": 69,
+    "diagrams": 18
+  }
+}

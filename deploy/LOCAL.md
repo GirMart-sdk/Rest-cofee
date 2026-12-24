@@ -1,5 +1,10 @@
 # Uso local en el restaurante
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Operación](https://img.shields.io/static/v1?label=Tipo&message=Operaci%C3%B3n&color=0369a1)
+<!-- coffee-th:badges:end -->
+
 Coffee TH · Revisión documental: 21 de diciembre de 2026. Los nombres técnicos históricos se conservan por [compatibilidad](../docs/BRAND.md). Consulta el [estado del proyecto](../docs/PROJECT-STATUS.md) antes de operar o presentar el sistema.
 
 No se necesita dominio ni Caddy. El computador principal ejecuta Node.js y PostgreSQL; los teléfonos y demás equipos abren la aplicación desde el mismo Wi-Fi.

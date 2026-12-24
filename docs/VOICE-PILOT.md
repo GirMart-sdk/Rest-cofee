@@ -1,5 +1,10 @@
 # Coffee TH — piloto de voz en desarrollo
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Piloto aislado](https://img.shields.io/static/v1?label=Tipo&message=Piloto%20aislado&color=b45309)
+<!-- coffee-th:badges:end -->
+
 ## Iniciar
 
 Desde la raíz:

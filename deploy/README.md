@@ -1,5 +1,10 @@
 # Despliegue local en Windows
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Operación](https://img.shields.io/static/v1?label=Tipo&message=Operaci%C3%B3n&color=0369a1)
+<!-- coffee-th:badges:end -->
+
 Coffee TH · Revisión documental: 21 de diciembre de 2026. Los nombres técnicos históricos se conservan por [compatibilidad](../docs/BRAND.md). Consulta el [estado del proyecto](../docs/PROJECT-STATUS.md) antes de operar o presentar el sistema.
 
 La aplicación funciona en el computador principal y en los celulares del mismo Wi-Fi. **No requiere dominio ni Caddy.** La guía principal está en [LOCAL.md](LOCAL.md).

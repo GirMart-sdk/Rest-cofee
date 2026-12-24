@@ -1,5 +1,10 @@
 # 02. Conexiones del sistema
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Arquitectura](https://img.shields.io/static/v1?label=Tipo&message=Arquitectura&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 ## El equipo central coordina la operación
 
 La instalación local está organizada alrededor de un computador principal. Ese equipo ejecuta Coffee TH y conserva la conexión con la información del negocio. Los celulares y los demás computadores acceden a las pantallas del sistema mediante la red del establecimiento.

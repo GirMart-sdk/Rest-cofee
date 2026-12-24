@@ -1,4 +1,9 @@
-﻿# Términos de uso
+# Términos de uso
+
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Legal](https://img.shields.io/static/v1?label=Tipo&message=Legal&color=64748b)
+<!-- coffee-th:badges:end -->
 
 Última actualización: 23 de diciembre de 2026.
 

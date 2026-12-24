@@ -1,5 +1,10 @@
 # Anexos técnicos de Coffee TH
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Arquitectura](https://img.shields.io/static/v1?label=Tipo&message=Arquitectura&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 Documentación de la estructura interna del sistema, revisada contra el código el 23 de diciembre de 2026.
 
 | Documento                                           | Contenido                                                                          |

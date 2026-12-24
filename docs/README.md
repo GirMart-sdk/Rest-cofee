@@ -1,10 +1,17 @@
 # Documentación de Coffee TH
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Documentación](https://img.shields.io/static/v1?label=Tipo&message=Documentaci%C3%B3n&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 [Piloto de voz en desarrollo](VOICE-PILOT.md): entorno aislado, credenciales de prueba y recorrido de pedidos y reservas.
 
 [Actualización de la base de datos del 21 de diciembre](DATABASE-UPDATE-20261221.md): respaldo, migración y verificación del destino local.
 
 Actualización: 23 de diciembre de 2026.
+
+[Informe del proyecto e inventario completo](evaluacion/README.md): archivos, carpetas, líneas y evaluación de infraestructura, seguridad, lógica y madurez.
 
 [Revisión de privacidad del 23 de diciembre](PRIVACY-REVIEW-20261223.md): páginas legales, fuentes y QR locales, verificación en escritorio/móvil y condiciones pendientes del establecimiento.
 

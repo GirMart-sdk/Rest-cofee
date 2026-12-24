@@ -1,5 +1,10 @@
 # Pruebas completas en navegador
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Pruebas](https://img.shields.io/static/v1?label=Tipo&message=Pruebas&color=0f766e)
+<!-- coffee-th:badges:end -->
+
 Coffee TH · Revisión documental: 21 de diciembre de 2026. Los nombres técnicos históricos se conservan por [compatibilidad](../docs/BRAND.md). Consulta el [estado del proyecto](../docs/PROJECT-STATUS.md) antes de operar o presentar el sistema.
 
 La batería comprueba navegación, login y renovación de sesión HTTP local, menú, carrito, pedido por QR, reserva persistida, cobro POS y cierre de caja. Un error de la API no se acepta como compra satisfactoria.

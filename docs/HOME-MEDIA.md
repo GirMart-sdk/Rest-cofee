@@ -1,5 +1,10 @@
 # Foto o video en la portada
 
+<!-- coffee-th:badges:start -->
+
+![Coffee TH](https://img.shields.io/static/v1?label=Coffee%20TH&message=Proyecto&color=166534) ![Tipo: Documentación](https://img.shields.io/static/v1?label=Tipo&message=Documentaci%C3%B3n&color=2563eb)
+<!-- coffee-th:badges:end -->
+
 La sección anterior (`AboutSection`) ya presenta el menú y sus funciones. El bloque posterior queda reservado para una foto o un video propio, sin repetir esa explicación ni mostrar la biografía ficticia del chef.
 
 La configuración está al comienzo de `hostal-cofre/client/src/pages/HomePage.tsx`. Con `presentationMedia = null`, el bloque no aparece ni reserva espacio.
